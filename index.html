@@ -1,0 +1,2985 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+<meta name="theme-color" content="#F6F4EF" />
+<title>Tend</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+<link href="https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,400;0,500;0,600;0,700;1,400&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,500;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+
+<script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+<script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+<style>
+  /* ===================================================================
+     Tend — design tokens
+     Soft periwinkle on warm off-white. Low contrast, lots of air,
+     slow motion. The interface should feel like an exhale.
+     =================================================================== */
+  :root {
+    --bg:          #F4F1EB;   /* warm off-white */
+    --surface:     #FBFAF6;
+    --card:        #FFFFFF;
+    --ink:         #3C3C46;   /* soft slate, never pure black */
+    --ink-soft:    #6E6E7A;
+    --ink-faint:   #A2A0AA;
+    --accent:      #8A9EE0;   /* muted periwinkle */
+    --accent-soft: #DEE4F8;
+    --accent-deep: #6477BE;   /* periwinkle for text */
+    --line:        #EAE7DF;
+    --line-soft:   #F0EDE6;
+    --lit:         #F0C46B;   /* warm hearth glow */
+    --lit-deep:    #C99633;
+    --unlit:       #E4E1D8;
+    --shadow:      0 2px 14px rgba(60,60,84,0.06);
+    --shadow-lift: 0 8px 30px rgba(60,60,84,0.12);
+    --radius:      20px;
+    --radius-sm:   14px;
+    --ease:        cubic-bezier(0.22, 0.61, 0.36, 1);
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+
+  html, body {
+    margin: 0; padding: 0;
+    background: var(--bg);
+    color: var(--ink);
+    font-family: 'Nunito', ui-rounded, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    font-size: 16px;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  input, textarea { font-family: inherit; font-size: 16px; color: var(--ink); }
+  ::selection { background: var(--accent-soft); }
+
+  /* App shell — a centered phone-width column */
+  #root { min-height: 100vh; }
+  .app {
+    max-width: 460px;
+    margin: 0 auto;
+    min-height: 100vh;
+    background: var(--bg);
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    box-shadow: 0 0 60px rgba(60,60,84,0.05);
+  }
+
+  .scroll {
+    flex: 1;
+    overflow-y: auto;
+    padding: 0 18px 130px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  /* ---- top bar ---- */
+  .topbar {
+    position: sticky; top: 0; z-index: 20;
+    background: linear-gradient(var(--bg) 72%, rgba(244,241,235,0));
+    padding: 16px 18px 10px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .wordmark {
+    font-weight: 700; font-size: 21px; letter-spacing: -0.01em;
+    color: var(--ink); flex: 0 0 auto;
+  }
+  .wordmark .dot { color: var(--accent); }
+
+  /* ---- segmented view toggle ---- */
+  .seg {
+    display: flex; background: var(--surface); border-radius: 999px;
+    padding: 3px; box-shadow: inset 0 0 0 1px var(--line);
+    flex: 1; min-width: 0;
+  }
+  .seg button {
+    flex: 1; padding: 7px 4px; border-radius: 999px; font-size: 13px;
+    font-weight: 600; color: var(--ink-soft); transition: all .25s var(--ease);
+    white-space: nowrap;
+  }
+  .seg button.on { background: var(--card); color: var(--accent-deep); box-shadow: var(--shadow); }
+
+  .iconbtn {
+    flex: 0 0 auto; width: 38px; height: 38px; border-radius: 50%;
+    display: grid; place-items: center; color: var(--ink-soft);
+    transition: background .2s var(--ease);
+  }
+  .iconbtn:active { background: var(--line-soft); }
+
+  /* ---- section headers ---- */
+  .section-h {
+    font-size: 13px; font-weight: 700; letter-spacing: 0.04em;
+    text-transform: uppercase; color: var(--ink-faint);
+    margin: 26px 4px 10px;
+  }
+  .screen-title {
+    font-size: 27px; font-weight: 700; letter-spacing: -0.02em;
+    margin: 6px 4px 2px;
+  }
+  .screen-sub { color: var(--ink-soft); margin: 0 4px 8px; font-size: 14.5px; }
+
+  /* ---- cards / task rows ---- */
+  .card {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 4px;
+    margin-bottom: 12px;
+  }
+  .task {
+    display: flex; align-items: flex-start; gap: 12px;
+    padding: 13px 14px; border-radius: var(--radius-sm);
+    transition: background .2s var(--ease);
+  }
+  .task + .task { border-top: 1px solid var(--line-soft); }
+  .task:active { background: var(--line-soft); }
+
+  .check {
+    flex: 0 0 auto; width: 24px; height: 24px; border-radius: 50%;
+    border: 2px solid var(--accent); margin-top: 1px;
+    display: grid; place-items: center; transition: all .22s var(--ease);
+    background: transparent;
+  }
+  .check.done { background: var(--accent); border-color: var(--accent); }
+  .check svg { opacity: 0; transform: scale(.5); transition: all .22s var(--ease); }
+  .check.done svg { opacity: 1; transform: scale(1); }
+
+  .task-body { flex: 1; min-width: 0; }
+  .task-title { display: block; font-size: 16px; font-weight: 600; color: var(--ink); word-break: break-word; }
+  .task-title.done { color: var(--ink-faint); text-decoration: line-through; text-decoration-color: var(--line); }
+  .task-parent { display: block; font-size: 12.5px; color: var(--ink-faint); margin-top: 1px; }
+  .task-mother { display: block; font-size: 11.5px; font-weight: 700; color: var(--accent-deep); letter-spacing: 0.01em; margin-bottom: 3px; }
+  .disguised { -webkit-user-select: none; user-select: none; touch-action: manipulation; }
+  .task-floor { font-size: 13px; font-style: italic; color: #5C7A57; margin-top: 4px; line-height: 1.35; }
+  .floor-preview { font-size: 13.5px; font-style: italic; color: #5C7A57; margin-top: 7px; padding-left: 2px; }
+  .floor-hint { font-size: 12.5px; color: var(--ink-faint); margin-top: 7px; padding-left: 2px; }
+
+  /* ---- regular tasks (templates) ---- */
+  .regular-add { display: inline-flex; align-items: center; gap: 7px; margin: 0 0 4px 2px; padding: 8px 14px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 13.5px; font-weight: 600; color: var(--accent-deep); transition: all .15s var(--ease); }
+  .regular-add:active { background: var(--accent-soft); box-shadow: none; }
+  .reg-item { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; text-align: left; padding: 14px 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); margin-bottom: 8px; transition: all .15s var(--ease); }
+  .reg-item:active { background: var(--accent-soft); box-shadow: none; }
+  .reg-item-title { font-size: 15.5px; font-weight: 600; color: var(--ink); }
+  .reg-item-count { font-size: 12.5px; color: var(--ink-faint); flex: 0 0 auto; }
+  .reg-steps { display: flex; flex-direction: column; gap: 8px; margin-bottom: 4px; }
+  .reg-step { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; padding: 11px 13px; border-radius: 12px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); transition: all .15s var(--ease); }
+  .reg-step .reg-x { width: 22px; height: 22px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent-deep); }
+  .reg-step-title { font-size: 15px; font-weight: 600; color: var(--ink); }
+  .reg-step.off { opacity: 0.55; }
+  .reg-step.off .reg-step-title { text-decoration: line-through; color: var(--ink-faint); }
+  .reg-step.off .reg-x { background: var(--line-soft); color: var(--ink-faint); }
+  .reg-toggle { display: flex; align-items: center; gap: 11px; width: 100%; text-align: left; margin-top: 16px; padding: 12px 4px; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  .reg-box { width: 24px; height: 24px; flex: 0 0 auto; border-radius: 7px; display: grid; place-items: center; background: var(--surface); box-shadow: inset 0 0 0 1.5px var(--line); color: #fff; transition: all .15s var(--ease); }
+  .reg-box.on { background: var(--accent); box-shadow: none; }
+  .primary-btn:disabled { opacity: 0.45; }
+
+  /* ---- defuse (disguise) ---- */
+  .title-row { display: flex; gap: 8px; align-items: stretch; }
+  .title-row .text-input { flex: 1; }
+  .wand-btn { flex: 0 0 auto; width: 48px; border-radius: 14px; display: grid; place-items: center; color: var(--accent-deep); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); transition: all .15s var(--ease); }
+  .wand-btn:active, .wand-btn.on { background: var(--accent-soft); box-shadow: none; }
+  .disguise-panel { margin-top: 10px; padding: 12px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .disguise-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+  .emoji-row { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .emoji-pick { width: 42px; height: 42px; border-radius: 12px; font-size: 21px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); display: grid; place-items: center; transition: all .12s var(--ease); }
+  .emoji-pick:active, .emoji-pick.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent); }
+  .disguise-preview { margin-top: 12px; font-size: 13.5px; color: var(--ink-soft); text-align: left; }
+  .disguise-preview b { color: var(--accent-deep); font-weight: 700; }
+  .task-meta { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 6px; }
+
+  .chip {
+    font-size: 11.5px; font-weight: 600; padding: 2px 9px; border-radius: 999px;
+    background: var(--accent-soft); color: var(--accent-deep);
+  }
+  .chip.time { background: #FBEFD6; color: var(--lit-deep); }
+  .chip.area { background: var(--line-soft); color: var(--ink-soft); }
+  .chip.floor { background: #E7F0E6; color: #5C7A57; }
+
+  .ministuck {
+    font-size: 12.5px; color: var(--ink-faint); font-weight: 600;
+    padding: 2px 4px; border-radius: 8px;
+  }
+  .ministuck:active { color: var(--accent-deep); }
+
+  .rowadd {
+    font-size: 13px; color: var(--accent-deep); font-weight: 600;
+    padding: 6px 14px 12px 50px;
+  }
+
+  /* subtasks nested */
+  .subwrap { padding: 0 8px 6px 46px; }
+  .subrow { display: flex; align-items: center; gap: 10px; padding: 8px 8px; border-radius: 10px; }
+  .subrow:active { background: var(--line-soft); }
+  .subcheck { width: 19px; height: 19px; border-radius: 50%; border: 2px solid var(--accent); flex: 0 0 auto; display: grid; place-items: center; }
+  .subcheck.done { background: var(--accent); }
+  .subtitle { font-size: 14.5px; color: var(--ink); flex: 1; }
+  .subtitle.done { color: var(--ink-faint); text-decoration: line-through; }
+  .subday { flex: 0 0 auto; font-size: 11.5px; font-weight: 600; color: var(--accent-deep); background: var(--accent-soft); border-radius: 999px; padding: 2px 9px; }
+  .subday.faint { color: var(--ink-faint); background: transparent; box-shadow: inset 0 0 0 1px var(--line); font-weight: 600; }
+
+  /* ---- capture (brain dump) ---- */
+  .fab {
+    position: fixed; right: calc(50% - 230px + 18px); bottom: 92px; z-index: 40;
+    width: 58px; height: 58px; border-radius: 50%;
+    background: var(--accent); color: #fff;
+    box-shadow: 0 8px 24px rgba(138,158,224,0.5);
+    display: grid; place-items: center; transition: transform .2s var(--ease);
+  }
+  .fab:active { transform: scale(0.92); }
+  @media (max-width: 476px) { .fab { right: 18px; } }
+
+  .capture-sheet {
+    position: fixed; left: 0; right: 0; top: 0; z-index: 60;
+    display: flex; justify-content: center;
+    animation: dropin .28s var(--ease);
+  }
+  @keyframes dropin { from { transform: translateY(-12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .capture-inner {
+    width: 100%; max-width: 460px; background: var(--card);
+    border-radius: 0 0 24px 24px; box-shadow: var(--shadow-lift);
+    padding: 20px 18px 22px;
+  }
+  .capture-inner h3 { margin: 0 0 4px; font-size: 15px; color: var(--ink-soft); font-weight: 600; }
+  .capture-input {
+    width: 100%; border: none; outline: none; background: transparent;
+    font-size: 21px; font-weight: 600; padding: 8px 0; color: var(--ink);
+  }
+  .capture-input::placeholder { color: var(--ink-faint); font-weight: 500; }
+  .capture-hint { font-size: 12.5px; color: var(--ink-faint); margin-top: 8px; }
+  .capture-more { margin-top: 14px; font-size: 13px; font-weight: 600; color: var(--accent-deep); padding: 4px 0; }
+  .capture-opts { margin-top: 12px; display: flex; flex-direction: column; gap: 8px; }
+  .capture-opt-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+  .capture-date { border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; background: var(--surface); font-size: 13px; }
+
+  /* ---- bottom nav ---- */
+  .nav {
+    position: fixed; bottom: 0; left: 0; right: 0; z-index: 30;
+    display: flex; justify-content: center;
+    background: linear-gradient(rgba(244,241,235,0), var(--bg) 38%);
+    padding: 14px 0 16px;
+    pointer-events: none;
+  }
+  .nav-inner {
+    pointer-events: auto;
+    display: flex; gap: 4px; background: var(--card);
+    border-radius: 999px; padding: 6px; box-shadow: var(--shadow-lift);
+  }
+  .nav button {
+    width: 60px; padding: 7px 0 5px; border-radius: 999px;
+    display: flex; flex-direction: column; align-items: center; gap: 2px;
+    color: var(--ink-faint); transition: all .22s var(--ease);
+  }
+  .nav button .lbl { font-size: 10.5px; font-weight: 600; }
+  .nav button.on { color: var(--accent-deep); }
+  .nav button.on .navbubble { background: var(--accent-soft); }
+  .navbubble { width: 40px; height: 26px; border-radius: 999px; display: grid; place-items: center; transition: background .22s var(--ease); }
+
+  /* ---- pilot lights / hearth ---- */
+  .hearth {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 18px 16px 16px; margin-bottom: 4px;
+  }
+  .hearth-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 8px; }
+  .pilot {
+    min-width: 0; display: flex; flex-direction: column;
+    align-items: center; gap: 9px; padding: 8px 4px; border-radius: 14px;
+    transition: transform .18s var(--ease);
+  }
+  .pilot:active { transform: scale(0.96); }
+  .flame {
+    width: 46px; height: 46px; border-radius: 50%;
+    background: var(--unlit); display: grid; place-items: center;
+    transition: all .4s var(--ease);
+  }
+  .flame.lit {
+    background: radial-gradient(circle at 50% 38%, #FBE2A6, var(--lit));
+    box-shadow: 0 0 0 6px rgba(240,196,107,0.18), 0 0 22px rgba(240,196,107,0.55);
+  }
+  .pilot-name { font-size: 12.5px; font-weight: 600; color: var(--ink-soft); text-align: center; line-height: 1.25; }
+  .pilot-streak { font-size: 11px; color: var(--ink-faint); }
+  .pilot-streak.warm { color: var(--lit-deep); }
+
+  /* ---- gentle question ---- */
+  .gentle {
+    background: var(--accent-soft); border-radius: var(--radius-sm);
+    padding: 14px 16px; margin: 8px 6px 14px;
+    animation: fadein .5s var(--ease);
+  }
+  .gentle p { margin: 0 0 12px; font-size: 14.5px; color: var(--accent-deep); font-weight: 600; }
+  .gentle-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+  .gentle-actions button {
+    font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px;
+    background: rgba(255,255,255,0.7); color: var(--accent-deep);
+    transition: background .2s var(--ease);
+  }
+  .gentle-actions button:active { background: #fff; }
+
+  /* ---- week view ---- */
+  .day {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 12px 14px; margin-bottom: 11px;
+  }
+  .day.today { box-shadow: var(--shadow), 0 0 0 2px var(--accent-soft); }
+  .day-h { display: flex; align-items: baseline; gap: 9px; margin-bottom: 6px; }
+  .day-name { font-weight: 700; font-size: 15px; }
+  .day-name.today { color: var(--accent-deep); }
+  .day-date { font-size: 12.5px; color: var(--ink-faint); }
+  .day-empty { font-size: 13px; color: var(--ink-faint); padding: 4px 0 2px; }
+  .ev { display: flex; align-items: flex-start; gap: 10px; padding: 8px 6px; border-radius: 10px; }
+  .ev:active { background: var(--line-soft); }
+  .ev-rail { width: 4px; align-self: stretch; border-radius: 4px; background: var(--accent); margin-top: 2px; }
+  .ev-rail.allday { background: transparent; box-shadow: inset 0 0 0 2px var(--accent); width: 9px; height: 9px; border-radius: 50%; align-self: center; }
+  .ev-time { font-size: 12px; font-weight: 700; color: var(--accent-deep); flex: 0 0 auto; width: 46px; }
+  .ev-time.allday { color: var(--ink-faint); font-weight: 600; }
+  .ev-title { font-size: 14.5px; flex: 1; }
+  .ev-title.done { color: var(--ink-faint); text-decoration: line-through; }
+  .ev-parent { font-size: 11.5px; color: var(--ink-faint); }
+
+  /* ---- notecard mode — a full, immersive periwinkle screen (any orientation) ---- */
+  .notecard-screen {
+    position: fixed; inset: 0; z-index: 10;
+    display: flex; justify-content: center;
+    color: #fff;
+    background: linear-gradient(165deg, #9DAEEA 0%, var(--accent) 48%, #6E81CB 100%);
+    animation: fadein .45s var(--ease);
+  }
+  .nc-inner {
+    width: 100%; max-width: 560px;
+    display: flex; flex-direction: column; justify-content: space-between;
+    text-align: center;
+    padding: calc(26px + env(safe-area-inset-top)) 28px calc(34px + env(safe-area-inset-bottom));
+  }
+  .nc-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .nc-top-spacer { width: 38px; flex: 0 0 auto; }
+  .nc-shuffle { width: 38px; height: 38px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; color: rgba(255,255,255,0.7); transition: all .15s var(--ease); }
+  .nc-shuffle:active { transform: scale(0.9); }
+  .nc-shuffle.on { background: rgba(255,255,255,0.92); color: var(--accent-deep); box-shadow: 0 4px 14px rgba(60,60,84,0.18); }
+  .nc-scope { flex: 1; min-width: 0; font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255,255,255,0.7); display: flex; gap: 12px; align-items: center; justify-content: center; }
+  .nc-scope .change { color: rgba(255,255,255,0.55); text-transform: none; letter-spacing: 0; font-weight: 600; }
+  .nc-center { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 0; }
+  @keyframes dealcard { from { transform: translateY(16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+  .nc-cardanim { animation: dealcard .4s var(--ease); }
+  .nc-area { font-size: 12px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: rgba(255,255,255,0.7); margin-bottom: 22px; }
+  /* length-based size (set inline), capped by viewport height so it fits in landscape */
+  .nc-title { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 600; font-size: min(var(--nc-title-size, 46px), 9vh); line-height: 1.12; color: #fff; }
+  .nc-parent { display: block; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-weight: 400; font-size: 21px; color: rgba(255,255,255,0.82); margin-top: 14px; }
+  .nc-floor { margin-top: 24px; font-family: 'Cormorant Garamond', Georgia, serif; font-style: italic; font-size: 18px; color: #fff; background: rgba(255,255,255,0.18); display: inline-block; padding: 10px 18px; border-radius: 14px; }
+  .nc-reveal { margin-top: 24px; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,0.16); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.42); transition: transform .15s var(--ease); }
+  .nc-reveal:active { transform: scale(0.9); }
+  .nc-bottom { display: flex; flex-direction: column; align-items: center; gap: 2px; }
+  .nc-actions { display: flex; gap: 34px; align-items: center; justify-content: center; margin-bottom: 18px; }
+  .nc-icn { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; transition: transform .15s var(--ease); }
+  .nc-icn:active { transform: scale(0.9); }
+  .nc-skip { background: rgba(255,255,255,0.16); color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255,255,255,0.5); }
+  .nc-done { background: #fff; color: var(--accent-deep); box-shadow: 0 10px 26px rgba(60,60,84,0.25); }
+  .nc-stuck { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: rgba(255,255,255,0.8); font-weight: 600; padding: 7px; }
+  .nc-leave { font-size: 13px; color: rgba(255,255,255,0.5); font-weight: 600; padding: 7px; }
+  /* short / landscape screens: tighten vertical rhythm so everything fits */
+  @media (orientation: landscape) and (max-height: 600px) {
+    .nc-inner { padding-top: 14px; padding-bottom: 16px; }
+    .nc-area { margin-bottom: 8px; }
+    .nc-parent { margin-top: 8px; font-size: 18px; }
+    .nc-floor, .nc-reveal { margin-top: 14px; }
+    .nc-actions { margin-bottom: 10px; }
+    .nc-icn { width: 54px; height: 54px; }
+  }
+
+  /* ---- overlay / sheets ---- */
+  .scrim {
+    position: fixed; inset: 0; z-index: 70; background: rgba(50,48,60,0.32);
+    display: flex; align-items: flex-end; justify-content: center;
+    animation: fadein .25s var(--ease);
+    backdrop-filter: blur(1.5px);
+  }
+  .scrim.center { align-items: center; padding: 22px; }
+  @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
+  .sheet {
+    width: 100%; max-width: 460px; background: var(--card);
+    border-radius: 26px 26px 0 0; padding: 10px 18px calc(22px + env(safe-area-inset-bottom));
+    box-shadow: var(--shadow-lift); animation: sheetup .32s var(--ease);
+    max-height: 86vh; overflow-y: auto;
+  }
+  @keyframes sheetup { from { transform: translateY(40px); } to { transform: translateY(0); } }
+  .sheet-grip { width: 38px; height: 4px; border-radius: 4px; background: var(--line); margin: 4px auto 14px; }
+  .sheet h2 { margin: 0 0 4px; font-size: 20px; font-weight: 700; }
+  .sheet .sub { color: var(--ink-soft); font-size: 14px; margin: 0 0 16px; }
+
+  .modal {
+    width: 100%; max-width: 380px; background: var(--card);
+    border-radius: 24px; padding: 26px 22px; box-shadow: var(--shadow-lift);
+    text-align: center; animation: sheetup .3s var(--ease);
+  }
+
+  .field-label { font-size: 13px; font-weight: 700; color: var(--ink-soft); margin: 14px 2px 7px; }
+  .text-input {
+    width: 100%; background: var(--surface); border: 1px solid var(--line);
+    border-radius: 14px; padding: 13px 14px; outline: none; font-size: 16px;
+    transition: border .2s var(--ease);
+  }
+  .text-input:focus { border-color: var(--accent); }
+  textarea.text-input { resize: none; line-height: 1.5; }
+
+  .pill-grid { display: flex; flex-wrap: wrap; gap: 9px; }
+  .pill {
+    padding: 11px 16px; border-radius: 999px; background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--line); font-size: 14.5px; font-weight: 600;
+    color: var(--ink-soft); transition: all .18s var(--ease);
+  }
+  .pill:active, .pill.on { background: var(--accent-soft); color: var(--accent-deep); box-shadow: none; }
+
+  .primary-btn {
+    width: 100%; padding: 15px; border-radius: 15px; background: var(--accent);
+    color: #fff; font-size: 16px; font-weight: 700; margin-top: 20px;
+    box-shadow: 0 6px 18px rgba(138,158,224,0.4); transition: transform .15s var(--ease);
+  }
+  .primary-btn:active { transform: scale(0.98); }
+  .primary-btn.ghost { background: var(--surface); color: var(--ink-soft); box-shadow: inset 0 0 0 1px var(--line); }
+  .ghost-btn { width: 100%; padding: 13px; border-radius: 14px; color: var(--ink-soft); font-weight: 600; font-size: 15px; margin-top: 8px; }
+
+  /* ---- toast / reward ---- */
+  .toast-wrap { position: fixed; top: 0; left: 0; right: 0; z-index: 90; display: flex; justify-content: center; pointer-events: none; }
+  .toast {
+    margin-top: 18px; background: var(--ink); color: #fff;
+    padding: 13px 20px; border-radius: 999px; font-size: 15px; font-weight: 600;
+    box-shadow: var(--shadow-lift); max-width: 90%; text-align: center;
+    animation: toastin .4s var(--ease);
+  }
+  .toast.warm { background: linear-gradient(120deg, #6477BE, #8A9EE0); }
+  .toast.old { background: linear-gradient(120deg, #C99633, #F0C46B); color: #4A3914; }
+  @keyframes toastin { from { transform: translateY(-16px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+
+  /* ---- spark flow ---- */
+  .spark-head { display: flex; align-items: center; justify-content: space-between; min-height: 22px; margin-bottom: 10px; }
+  .spark-eyebrow { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
+  .spark-back { font-size: 13.5px; color: var(--ink-faint); font-weight: 600; padding: 2px 4px; }
+  .spark-back:active { color: var(--accent-deep); }
+  .spark-q { font-size: 20px; font-weight: 700; text-align: center; margin: 4px 6px 18px; letter-spacing: -0.01em; }
+  .spark-cat-title { font-size: 12.5px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent-deep); text-align: center; margin: 2px 0 16px; }
+  .spark-opts { display: flex; flex-direction: column; gap: 10px; }
+  .spark-opt { padding: 15px 16px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); font-size: 15.5px; font-weight: 600; color: var(--ink); text-align: left; transition: all .15s var(--ease); }
+  .spark-opt:active { background: var(--accent-soft); color: var(--accent-deep); box-shadow: none; transform: scale(0.99); }
+  .spark-play { display: block; width: 100%; text-align: center; margin-top: 16px; font-size: 13.5px; font-weight: 600; color: var(--accent-deep); padding: 8px; }
+  .breathe-orb { width: 92px; height: 92px; border-radius: 50%; margin: 12px auto 0; background: radial-gradient(circle at 50% 38%, var(--accent-soft), var(--accent)); animation: breathe 7s ease-in-out infinite; }
+  @keyframes breathe { 0%, 100% { transform: scale(0.68); opacity: 0.65; } 50% { transform: scale(1); opacity: 1; } }
+
+  /* ---- stuck door ---- */
+  .stuck-offer { text-align: center; padding: 8px 4px 4px; }
+  .stuck-offer .offer-text { font-size: 19px; font-weight: 600; line-height: 1.4; color: var(--ink); margin: 8px 0 22px; }
+  .stuck-else { font-size: 14px; color: var(--ink-faint); font-weight: 600; margin-top: 18px; }
+  .bignum { font-size: 64px; font-weight: 700; color: var(--accent-deep); line-height: 1; margin: 10px 0; }
+  .timer-num { font-size: 52px; font-weight: 700; color: var(--accent-deep); letter-spacing: 0.02em; margin: 14px 0; }
+
+  /* ---- empty states ---- */
+  .empty { text-align: center; padding: 60px 24px; color: var(--ink-faint); }
+  .empty .em-big { font-size: 17px; color: var(--ink-soft); font-weight: 600; }
+  .empty .em-philosophy { margin-top: 14px; font-size: 14px; font-style: italic; color: var(--accent); }
+
+  .fade-in { animation: fadein .4s var(--ease); }
+
+  /* settings rows */
+  .set-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 4px; border-bottom: 1px solid var(--line-soft); }
+  .set-row .lab { font-size: 15px; font-weight: 600; }
+  .set-row .desc { font-size: 12.5px; color: var(--ink-faint); }
+  .toggle { width: 46px; height: 28px; border-radius: 999px; background: var(--line); position: relative; transition: background .25s var(--ease); flex: 0 0 auto; }
+  .toggle.on { background: var(--accent); }
+  .toggle .knob { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; transition: transform .25s var(--ease); box-shadow: 0 1px 3px rgba(0,0,0,0.2); }
+  .toggle.on .knob { transform: translateX(18px); }
+
+  .resting { font-size: 13px; color: var(--ink-faint); font-weight: 600; text-align: center; padding: 10px; }
+  .resting .peek { color: var(--accent-deep); }
+
+  /* ---- drag handle / reorder ---- */
+  .task-side { display: flex; flex-direction: column; align-items: flex-end; gap: 5px; flex: 0 0 auto; }
+  .grip { color: var(--ink-faint); padding: 3px 2px; border-radius: 6px; touch-action: none; cursor: grab; display: grid; place-items: center; }
+  .grip:active { cursor: grabbing; color: var(--accent-deep); }
+  .reorder-item { background: var(--card); border-radius: var(--radius-sm); transition: box-shadow .18s var(--ease), transform .18s var(--ease); }
+  .reorder-item + .reorder-item { border-top: 1px solid var(--line-soft); }
+  .reorder-item.lifted { box-shadow: var(--shadow-lift); transform: scale(1.015); position: relative; z-index: 6; border-top-color: transparent; }
+  .reorder-item.lifted + .reorder-item { border-top-color: transparent; }
+
+  /* ---- per-row "+" menu ---- */
+  .row-more-wrap { position: relative; }
+  .row-more { width: 26px; height: 26px; border-radius: 8px; display: grid; place-items: center; color: var(--ink-faint); background: transparent; transition: all .15s var(--ease); }
+  .row-more:active, .row-more.open { background: var(--line-soft); color: var(--accent-deep); }
+  .row-menu { position: absolute; top: calc(100% + 6px); right: 0; z-index: 51; background: var(--card); border-radius: 14px; box-shadow: var(--shadow-lift); padding: 6px; min-width: 130px; animation: fadein .14s var(--ease); }
+  .row-menu button { display: block; width: 100%; text-align: left; padding: 10px 12px; border-radius: 10px; font-size: 14.5px; font-weight: 600; color: var(--ink); }
+  .row-menu button:active { background: var(--line-soft); }
+  .row-menu-scrim { position: fixed; inset: 0; z-index: 50; }
+
+  /* ---- section header with action ---- */
+  .sec-head { display: flex; align-items: center; justify-content: space-between; margin: 26px 4px 10px; }
+  .sec-head .section-h { margin: 0; }
+  .focus-chip { display: inline-flex; align-items: center; gap: 5px; font-size: 12px; font-weight: 700; color: var(--accent-deep); background: var(--accent-soft); padding: 5px 11px; border-radius: 999px; transition: all .18s var(--ease); }
+  .focus-chip:active { background: var(--accent); color: #fff; }
+
+  /* ---- inbox quick actions ---- */
+  .inbox-quick, .inbox-sched { display: flex; flex-wrap: wrap; gap: 6px; padding: 0 12px 12px 50px; align-items: center; }
+  .qpill { font-size: 12.5px; font-weight: 600; padding: 5px 11px; border-radius: 999px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--ink-soft); transition: all .15s var(--ease); }
+  .qpill:active { background: var(--accent-soft); color: var(--accent-deep); box-shadow: none; }
+  .qpill.time { color: var(--accent-deep); }
+  .inbox-sched input[type="time"], .inbox-sched input[type="date"] { border: 1px solid var(--line); border-radius: 10px; padding: 5px 8px; background: var(--surface); font-size: 13px; }
+
+  /* ---- focus chooser ---- */
+  .chooser { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 30px 26px 130px; text-align: center; }
+  .chooser h2 { font-size: 25px; font-weight: 700; margin: 0 0 4px; }
+  .chooser > p { color: var(--ink-soft); margin: 0 0 26px; }
+  .chooser-btns { width: 100%; display: flex; flex-direction: column; gap: 12px; }
+  .chooser-btn { padding: 18px 20px; border-radius: 18px; background: var(--card); box-shadow: var(--shadow); font-size: 17px; font-weight: 700; color: var(--ink); display: flex; align-items: center; gap: 13px; text-align: left; transition: transform .15s var(--ease); }
+  .chooser-btn:active { transform: scale(0.98); }
+  .chooser-btn .sub { font-size: 12.5px; font-weight: 600; color: var(--ink-faint); }
+  .nc-scope { font-size: 13px; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; color: var(--accent); margin-bottom: 16px; display: flex; gap: 12px; align-items: center; justify-content: center; }
+  .nc-scope .change { color: var(--ink-faint); text-transform: none; letter-spacing: 0; font-weight: 600; }
+
+  /* ---- week strip + day grid ---- */
+  .week-strip { display: flex; gap: 6px; margin: 6px 0 14px; }
+  .wd { flex: 1; min-width: 0; padding: 9px 0 7px; border-radius: 14px; background: var(--card); box-shadow: var(--shadow); display: flex; flex-direction: column; align-items: center; gap: 4px; transition: all .18s var(--ease); }
+  .wd .wd-name { font-size: 10.5px; font-weight: 700; color: var(--ink-faint); letter-spacing: 0.02em; }
+  .wd .wd-num { font-size: 15px; font-weight: 700; color: var(--ink); }
+  .wd.sel { background: var(--accent); }
+  .wd.sel .wd-name, .wd.sel .wd-num { color: #fff; }
+  .wd .wd-dot { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .wd.sel .wd-dot { background: rgba(255,255,255,0.9); }
+  .wd .wd-dot.empty { background: transparent; }
+  .wd.today:not(.sel) { box-shadow: var(--shadow), 0 0 0 2px var(--accent-soft); }
+
+  .allday-band { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 11px 13px; margin-bottom: 12px; }
+  .allday-band .lab { font-size: 11px; font-weight: 700; letter-spacing: 0.05em; text-transform: uppercase; color: var(--ink-faint); margin-bottom: 8px; }
+  .allday-chip { display: inline-flex; align-items: center; gap: 6px; background: var(--accent-soft); color: var(--accent-deep); border-radius: 10px; padding: 7px 11px; margin: 0 6px 6px 0; font-size: 13.5px; font-weight: 600; }
+  .allday-empty { font-size: 13px; color: var(--ink-faint); }
+
+  .grid-wrap { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 12px 12px 0; position: relative; }
+  .grid-inner { position: relative; margin-left: 54px; }
+  .hour-line { position: absolute; left: 0; right: 0; border-top: 1px solid var(--line-soft); }
+  .hour-label { position: absolute; left: -52px; width: 46px; text-align: right; font-size: 10.5px; color: var(--ink-faint); transform: translateY(-7px); }
+  .gblock { position: absolute; left: 4px; right: 6px; border-radius: 11px; background: var(--accent-soft); box-shadow: inset 0 0 0 1.5px rgba(138,158,224,0.45); padding: 5px 10px; overflow: hidden; touch-action: none; cursor: grab; transition: box-shadow .15s var(--ease); }
+  .gblock.dragging { box-shadow: var(--shadow-lift), inset 0 0 0 1.5px var(--accent); z-index: 8; cursor: grabbing; }
+  .gblock .gtime { font-size: 10.5px; font-weight: 700; color: var(--accent-deep); }
+  .gblock .gtitle { font-size: 13px; font-weight: 600; color: var(--ink); line-height: 1.25; }
+  .gblock .gparent { font-size: 10.5px; color: var(--ink-faint); }
+  .ghandle { position: absolute; left: 0; right: 0; bottom: 0; height: 15px; cursor: ns-resize; display: grid; place-items: center; touch-action: none; }
+  .ghandle::after { content: ""; width: 26px; height: 3px; border-radius: 3px; background: rgba(100,119,190,0.45); }
+  .grid-hint { font-size: 12px; color: var(--ink-faint); text-align: center; padding: 10px 0 2px; }
+
+  /* ---- anchors editor ---- */
+  .anchor-empty { width: 100%; padding: 14px; border-radius: 14px; background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); color: var(--accent-deep); font-weight: 600; font-size: 14.5px; }
+  .anchor-empty:active { background: var(--accent-soft); }
+  .anchor-edit { display: flex; gap: 9px; align-items: center; margin-bottom: 9px; }
+  .anchor-edit .text-input { flex: 1; }
+  .anchor-x { width: 40px; height: 40px; flex: 0 0 auto; border-radius: 12px; display: grid; place-items: center; color: var(--ink-faint); background: var(--surface); box-shadow: inset 0 0 0 1px var(--line); }
+  .anchor-x:active { background: var(--line-soft); color: var(--accent-deep); }
+
+  /* ---- week navigation ---- */
+  .week-nav { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: 8px 2px 12px; }
+  .weeknav-center { display: flex; align-items: center; gap: 10px; }
+  .weeknav-label { font-weight: 700; font-size: 15px; color: var(--ink); }
+  .weeknav-arrow { width: 36px; height: 36px; flex: 0 0 auto; border-radius: 50%; display: grid; place-items: center; background: var(--card); box-shadow: var(--shadow); color: var(--accent-deep); font-size: 22px; font-weight: 700; line-height: 1; }
+  .weeknav-arrow:active { background: var(--accent-soft); }
+  .weeknav-today { font-size: 12px; font-weight: 700; color: var(--accent-deep); background: var(--accent-soft); padding: 5px 11px; border-radius: 999px; }
+
+  /* ---- all-day → schedule drag ---- */
+  .allday-chip { touch-action: none; cursor: grab; }
+  .allday-chip:active { cursor: grabbing; }
+  .allday-chip.dragging { opacity: 0.35; }
+  .allday-hint { font-size: 11.5px; color: var(--ink-faint); margin-top: 4px; }
+  .gpreview { position: absolute; left: 4px; right: 6px; border-radius: 11px; border: 2px dashed var(--accent); background: rgba(138,158,224,0.14); padding: 5px 10px; pointer-events: none; overflow: hidden; }
+  .gghost { position: fixed; transform: translate(12px, -50%); background: var(--card); box-shadow: var(--shadow-lift); border-radius: 10px; padding: 7px 12px; font-size: 13px; font-weight: 700; color: var(--accent-deep); pointer-events: none; z-index: 100; max-width: 220px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+</style>
+</head>
+<body>
+<div id="root"></div>
+
+<script type="text/plain" id="app-src">
+const { useState, useEffect, useRef, useMemo, useCallback } = React;
+
+/* ===================================================================
+   1. VOICE — the copy pools.
+   Default register: plain, warm, brief. Humor is seasoning, never in
+   stuck/overwhelm contexts. Forbidden: overdue, failed, streak lost,
+   you should, don't forget, productivity, crush/grind/hustle, ALL CAPS.
+   =================================================================== */
+
+// ~30 completion lines (full + floor versions share this pool — identical celebration)
+const COMPLETION_LINES = [
+  "That counts.",
+  "One less thing carrying you.",
+  "Done is done.",
+  "Look at you, doing a thing.",
+  "That's off your plate.",
+  "Future you says thanks.",
+  "Quietly handled.",
+  "That one's settled.",
+  "Off the list, into the past.",
+  "You showed up. That's the whole trick.",
+  "Smaller pile now.",
+  "Good. Let it go.",
+  "Handled.",
+  "That's a real thing you just did.",
+  "One thread, tidied.",
+  "The list got a little lighter.",
+  "That's enough for now.",
+  "You did the thing. The thing is done.",
+  "Checked. Breathe out.",
+  "A little more room now.",
+  "That's behind you.",
+  "Done, and done kindly.",
+  "Past tense now.",
+  "You moved it. That's everything.",
+  "Set down.",
+  "One small thing, counted.",
+  "There it goes.",
+  "Tended.",
+  "That mattered. Now it's done.",
+  "Good work. No notes.",
+];
+
+// Wry lines for LOW-STAKES completions only, mixed in occasionally.
+const WRY_LINES = [
+  "It fought you. You won. Barely. Counts.",
+  "The dishes feared you today.",
+  "Bold of you to finish that. Respect.",
+  "Marinated long enough. Off it goes.",
+];
+
+const PILOT_LINES = [
+  "Lit. The day has a floor now.",
+  "There it is. Anchor down.",
+  "One small light, on.",
+  "Kept. That's the whole game.",
+  "Warm. Leave it there.",
+];
+
+const OLD_BONUS_LINES = [
+  "You touched something that's been waiting. That's the hard part.",
+  "An old one, stirred. That took something.",
+  "The dusty ones are the brave ones. Nice.",
+];
+
+/* ===================================================================
+   2. DATE HELPERS — local time, no timezone surprises.
+   =================================================================== */
+const DAY_MS = 86400000;
+const pad = (n) => String(n).padStart(2, "0");
+const toStr = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const fromStr = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+const NOW = new Date();
+const TODAY = toStr(NOW);
+const daysAgoStr = (n) => { const d = new Date(NOW); d.setDate(d.getDate() - n); return toStr(d); };
+const addDaysStr = (s, n) => { const d = fromStr(s); d.setDate(d.getDate() + n); return toStr(d); };
+const dayDiff = (a, b) => Math.round((fromStr(b) - fromStr(a)) / DAY_MS); // b - a
+const WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+const WEEKDAYS_LONG = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const prettyDay = (s) => { const d = fromStr(s); return `${MONTHS[d.getMonth()]} ${d.getDate()}`; };
+const fmtTime = (t) => {
+  if (!t) return null;
+  let [h, m] = t.split(":").map(Number);
+  const ap = h < 12 ? "am" : "pm";
+  h = h % 12; if (h === 0) h = 12;
+  return m === 0 ? `${h}${ap}` : `${h}:${pad(m)}${ap}`;
+};
+// Start of current week (Monday)
+const weekStart = (() => {
+  const d = new Date(NOW);
+  const wd = (d.getDay() + 6) % 7; // 0 = Monday
+  d.setDate(d.getDate() - wd);
+  return toStr(d);
+})();
+
+const pick = (arr, seed) => arr[Math.floor((seed ?? Math.random() * arr.length)) % arr.length];
+const rand = (arr) => arr[Math.floor(Math.random() * arr.length)];
+const uid = () => "t" + Math.random().toString(36).slice(2, 9) + Date.now().toString(36).slice(-3);
+
+/* ===================================================================
+   3. STORAGE + SEED
+   =================================================================== */
+const STORE_KEY = "tend.v1";
+
+function seedState() {
+  const areas = [
+    { id: "home",   name: "Home",   kind: "personal", hide: "none" },
+    { id: "work",   name: "Work",   kind: "work",     hide: "workhours" /* hides during work hours? no — hide after-hours below */ },
+    { id: "family", name: "Family", kind: "personal", hide: "none" },
+    { id: "self",   name: "Self",   kind: "personal", hide: "none" },
+  ];
+  // Work hides outside work hours by default in the brief's spirit ("hide Work after 6pm and weekends").
+  areas[1].hide = "afterhours";
+
+  const T = (o) => ({
+    id: uid(),
+    title: o.title,
+    areaId: o.areaId ?? null,
+    parentId: o.parentId ?? null,
+    floor: o.floor ?? null,
+    done: false,
+    completedAt: null,
+    createdAt: o.createdAt ?? TODAY,
+    scheduledDate: o.scheduledDate ?? null,
+    startTime: o.startTime ?? null,
+    durationMin: o.durationMin ?? null,
+    firstScheduledAt: o.firstScheduledAt ?? o.scheduledDate ?? null,
+    rollCount: o.rollCount ?? 0,
+    status: "active",            // active | delegated | released | hidden
+    hiddenUntil: null,
+    gentleAsked: false,
+    disguise: o.disguise ?? null,
+    lastTouchedAt: o.lastTouchedAt ?? o.createdAt ?? TODAY,
+  });
+
+  const tasks = [];
+  const add = (o) => { const t = T(o); tasks.push(t); return t; };
+
+  // --- Inbox (part-populated, unsorted) ---
+  add({ title: "Text Mara back about the weekend", createdAt: daysAgoStr(1) });
+  add({ title: "Look into that weird noise the car makes", createdAt: daysAgoStr(2) });
+  add({ title: "Cancel the trial before it charges", createdAt: TODAY });
+  add({ title: "Find a dentist, finally", createdAt: daysAgoStr(4) });
+
+  // --- Home ---
+  add({ title: "Clean the kitchen", areaId: "home", floor: "dishes in the dishwasher and a quick wipe of the counter", createdAt: daysAgoStr(3) });
+  const laundry = add({ title: "Deal with the laundry mountain", areaId: "home", createdAt: daysAgoStr(5) });
+  add({ title: "Move the wet load to the dryer", areaId: "home", parentId: laundry.id, createdAt: daysAgoStr(5) });
+  add({ title: "Fold the clean basket", areaId: "home", parentId: laundry.id, createdAt: daysAgoStr(5) });
+  add({ title: "Water the plants", areaId: "home", floor: "watering just the fern, the dramatic one", scheduledDate: TODAY, createdAt: daysAgoStr(2) });
+
+  // --- Work ---
+  add({ title: "Send the invoice to Dell", areaId: "work", scheduledDate: addDaysStr(weekStart, 1), startTime: "10:00", durationMin: 30, firstScheduledAt: addDaysStr(weekStart, 1), createdAt: daysAgoStr(2) });
+  const deck = add({ title: "Finish the Q3 deck", areaId: "work", createdAt: daysAgoStr(6) });
+  add({ title: "Pull last quarter's numbers", areaId: "work", parentId: deck.id, scheduledDate: addDaysStr(weekStart, 2), createdAt: daysAgoStr(6) });
+  add({ title: "Draft the three key slides", areaId: "work", parentId: deck.id, createdAt: daysAgoStr(6) });
+  add({ title: "Reply to that email from accounting", areaId: "work", floor: "a one-line reply — 'got it, Friday'", createdAt: daysAgoStr(12) });
+
+  // --- Family ---
+  add({ title: "Reply to the family group chat", areaId: "family", floor: "a thumbs-up", scheduledDate: TODAY, createdAt: daysAgoStr(3) });
+  add({ title: "Sign the permission slip", areaId: "family", scheduledDate: addDaysStr(weekStart, 3), createdAt: daysAgoStr(1) });
+  add({ title: "Plan something for the anniversary", areaId: "family", createdAt: daysAgoStr(8) });
+
+  // --- Self ---
+  add({ title: "Refill the prescription", areaId: "self", scheduledDate: addDaysStr(weekStart, 4), startTime: "14:00", durationMin: 20, firstScheduledAt: addDaysStr(weekStart, 4), createdAt: daysAgoStr(2) });
+  add({ title: "Book the eye appointment", areaId: "self", createdAt: daysAgoStr(7) });
+
+  // --- The zombie: 32 days riding along, untouched ---
+  add({
+    title: "Do the taxes",
+    areaId: "self",
+    disguise: { kind: "piglatin" },  // the canonical Defuse demo — "Do the taxes" → "Oday hetay axestay"
+    scheduledDate: TODAY,            // rolled all the way to today
+    firstScheduledAt: daysAgoStr(32),
+    rollCount: 31,
+    createdAt: daysAgoStr(40),
+    lastTouchedAt: daysAgoStr(32),
+  });
+
+  // Stable manual ordering (drag-to-reorder reshuffles these among a list's members).
+  tasks.forEach((t, i) => { t.order = i; });
+
+  // --- Anchors / pilot lights (recommend 3, user can keep up to 6) ---
+  const litSet = (offsets) => { const h = {}; offsets.forEach((o) => { h[daysAgoStr(o)] = true; }); return h; };
+  const pilots = [
+    // mid-streak: lit yesterday back 5 days, not yet today
+    { id: "p1", name: "Go for a walk", areaId: "self", history: litSet([1, 2, 3, 4, 5]) },
+    // mid-streak: lit yesterday back 3 days
+    { id: "p2", name: "Water before coffee", areaId: "self", history: litSet([1, 2, 3]) },
+    // a third anchor, no current streak (broken — has an old gap), demonstrates soft restart
+    { id: "p3", name: "10-minute pickup", areaId: "home", history: litSet([4, 5, 9, 10]) },
+  ];
+
+  // Regular tasks — reusable templates you can drop in (with their steps) anytime.
+  const templates = [
+    { id: "tpl-clean", title: "Clean the house", areaId: "home", floor: null, subtasks: ["Dishes", "Put away laundry", "Dust the furniture", "Sweep", "Mop"] },
+  ];
+
+  return {
+    version: 1,
+    tasks,
+    areas,
+    pilots,
+    templates,
+    settings: { view: "everything", demoHour: null },
+    meta: { lastRollover: TODAY },
+  };
+}
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORE_KEY);
+    if (!raw) return seedState();
+    const s = JSON.parse(raw);
+    if (!s || !s.tasks) return seedState();
+    // Backfill manual ordering for data saved before drag-to-reorder existed.
+    s.tasks.forEach((t, i) => { if (t.order == null) t.order = i; });
+    if (!s.templates) s.templates = [];
+    return s;
+  } catch (e) {
+    return seedState();
+  }
+}
+function saveState(s) {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(s)); } catch (e) {}
+}
+
+/* ===================================================================
+   4. LOGIC — auto-migration, streaks, hide schedules, filtering
+   =================================================================== */
+
+// Roll any unfinished, scheduled, past-dated task forward to today.
+// No "overdue" state — it just quietly becomes today's.
+function runRollover(s) {
+  let changed = false;
+  s.tasks.forEach((t) => {
+    if (t.done || t.status === "released" || t.status === "hidden") return;
+    if (t.scheduledDate && t.scheduledDate < TODAY) {
+      if (!t.firstScheduledAt) t.firstScheduledAt = t.scheduledDate;
+      t.scheduledDate = TODAY;
+      t.rollCount = (t.rollCount || 0) + 1;
+      changed = true;
+    }
+    // un-hide tasks whose hide window passed
+    if (t.status === "hidden" && t.hiddenUntil && t.hiddenUntil <= TODAY) {
+      t.status = "active"; t.hiddenUntil = null; changed = true;
+    }
+  });
+  s.meta.lastRollover = TODAY;
+  return changed;
+}
+
+// Current streak for a pilot light: consecutive days ending today or yesterday.
+function streakOf(pilot) {
+  const h = pilot.history || {};
+  let anchor = TODAY;
+  if (!h[anchor]) anchor = daysAgoStr(1); // grace: streak survives until a full day is missed
+  if (!h[anchor]) return 0;
+  let n = 0, cur = anchor;
+  while (h[cur]) { n++; cur = addDaysStr(cur, -1); }
+  return n;
+}
+const litToday = (pilot) => !!(pilot.history && pilot.history[TODAY]);
+
+// Is an area resting (hidden) right now, given the clock?
+// Manual "Everything" view always overrides and shows all.
+function areaResting(area, hour, view) {
+  if (view === "everything") return false;
+  const isWeekend = NOW.getDay() === 0 || NOW.getDay() === 6;
+  if (area.hide === "afterhours") {
+    // Work-style: rest before 9am, after 6pm, and on weekends
+    return isWeekend || hour < 9 || hour >= 18;
+  }
+  if (area.hide === "workhours") {
+    // Home-style: rest Mon–Fri, 9am–5pm
+    return !isWeekend && hour >= 9 && hour < 17;
+  }
+  return false;
+}
+
+const inView = (area, view) => {
+  if (view === "everything" || !area) return true;
+  return area.kind === view;
+};
+
+// A task is "old" (eligible for the touched-something-old warmth) if created >30 days ago.
+const isOld = (t) => dayDiff(t.createdAt, TODAY) > 30;
+// A task qualifies for the gentle question if it has ridden ~30 days and not yet been asked.
+const isZombie = (t) =>
+  !t.done && t.status === "active" && !t.gentleAsked &&
+  t.firstScheduledAt && dayDiff(t.firstScheduledAt, TODAY) >= 30;
+
+/* ===================================================================
+   5. STUCK DOOR — offers rotate across the four blocker types.
+   The user is NEVER asked to diagnose. One offer on screen at a time.
+   types: clarity (unclarity) · size (too big) · dread · novelty (boredom)
+   =================================================================== */
+// Returns an ordered list of offer builders. Each builder gets the task
+// (may be null) and returns { type, render(ctx) }.
+const STUCK_OFFERS = [
+  // clarity → first physical step
+  () => ({ type: "clarity", kind: "text", text: "What's the very first physical thing? Just name it.", input: "Name it…" }),
+  // size → 17 items game
+  () => ({ type: "size", kind: "seventeen", text: "Seventeen items. Pick up exactly seventeen, then stop." }),
+  // dread → song contract (timer placeholder)
+  () => ({ type: "dread", kind: "song", text: "Put on one song you love. Go until it ends, then you're free." }),
+  // novelty → roulette
+  () => ({ type: "novelty", kind: "roulette", text: "Close your eyes. Let it pick one for you." }),
+  // clarity → name the first object
+  () => ({ type: "clarity", kind: "text", text: "Name the first object you'd pick up. That's the whole step.", input: "The first thing…" }),
+  // size → five minutes timer
+  () => ({ type: "size", kind: "timer", text: "Five minutes. Quit at five if you want.", seconds: 300 }),
+  // dread → permission
+  () => ({ type: "dread", kind: "permission", text: "You have permission to do this badly. Truly. Go." }),
+  // novelty → change of scene
+  () => ({ type: "novelty", kind: "text", text: "Do it somewhere new. Different room, headphones on.", input: "Where?" }),
+];
+
+/* ===================================================================
+   5b. SPARK — a guided question tree instead of random advice.
+   "What's going on?" → branch → a short set of concrete moves.
+   Never diagnoses for you; you answer, it narrows.
+   =================================================================== */
+const SPARK_CATEGORIES = {
+  shrink:    { title: "Let's shrink it",                 moves: ["first-step", "five-min", "subtasks", "good-enough"] },
+  soothe:    { title: "Soothe, then a tiny start",       moves: ["defuse", "breathe", "open-nothing", "one-song", "handoff"] },
+  person:    { title: "It's the person, not the task",   moves: ["holding-line", "dread-silence", "tiny-step", "ask-help"] },
+  clear:     { title: "Clear the field, then narrow",    moves: ["brain-dump", "notecard", "hide-areas", "smallest"] },
+  stimulate: { title: "Add some stimulation",            moves: ["one-song", "roulette", "clean-along", "race-timer", "trigger-word"] },
+};
+const MOVE_LABELS = {
+  "first-step": "Name the first physical step",
+  "five-min": "Do the 5-minute version",
+  "subtasks": "Break it into steps",
+  "good-enough": "Find the good-enough version",
+  "defuse": "This word's scary? Let's defuse it",
+  "breathe": "Ground — one breath",
+  "open-nothing": "Open it, do nothing else",
+  "one-song": "One song, then you're free",
+  "handoff": "Hand it off",
+  "holding-line": "Send one honest holding line",
+  "dread-silence": "The dread is the silence, not the work",
+  "tiny-step": "Then one tiny step",
+  "ask-help": "Ask for help",
+  "brain-dump": "Brain-dump the noise",
+  "notecard": "One card, nothing else",
+  "hide-areas": "Hide the rest for now",
+  "smallest": "Grab the smallest thing, for momentum",
+  "roulette": "Task roulette",
+  "clean-along": "Clean-along (a body double)",
+  "race-timer": "Race the timer",
+  "trigger-word": "Trigger-word game",
+};
+
+/* ===================================================================
+   5c. DEFUSE — disguise a feared word so its charge loosens its grip.
+   The REAL title is always stored on the task; only the DISPLAY changes.
+   =================================================================== */
+function pigLatinWord(w) {
+  const m = w.match(/^([^A-Za-z]*)([A-Za-z]+)([^A-Za-z]*)$/);
+  if (!m) return w;
+  const pre = m[1], core = m[2], post = m[3];
+  const isCap = core[0] === core[0].toUpperCase();
+  const lower = core.toLowerCase();
+  let out;
+  if (/^[aeiou]/.test(lower)) out = lower + "way";
+  else { const c = lower.match(/^[^aeiou]+/)[0]; out = lower.slice(c.length) + c + "ay"; }
+  if (isCap) out = out.charAt(0).toUpperCase() + out.slice(1);
+  return pre + out + post;
+}
+function pigLatin(s) {
+  return (s || "").split(/(\s+)/).map((t) => (/\s+/.test(t) || t === "" ? t : pigLatinWord(t))).join("");
+}
+function disguisedDisplay(title, disguise) {
+  if (!disguise) return title;
+  if (disguise.kind === "piglatin") return pigLatin(title);
+  if (disguise.kind === "nickname") return (disguise.value || "").trim() || title;
+  if (disguise.kind === "emoji") return disguise.value || title;
+  return title;
+}
+function displayTitle(task) { return disguisedDisplay(task.title, task.disguise); }
+const DISGUISE_EMOJIS = ["💸", "🧾", "🧹", "🐉", "🫠", "🌀", "🧺", "📦", "🪥", "☎️", "🗂️", "🎲"];
+
+/* ===================================================================
+   6. ICONS
+   =================================================================== */
+function Icon({ name, size = 22 }) {
+  const p = { width: size, height: size, viewBox: "0 0 24 24", fill: "none", stroke: "currentColor", strokeWidth: 2, strokeLinecap: "round", strokeLinejoin: "round" };
+  switch (name) {
+    case "today": return <svg {...p}><circle cx="12" cy="12" r="4" /><path d="M12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19" /></svg>;
+    case "inbox": return <svg {...p}><path d="M3 13l2.5-8h13L21 13M3 13v6a1 1 0 001 1h16a1 1 0 001-1v-6M3 13h5l1.5 2.5h5L16 13h5" /></svg>;
+    case "week": return <svg {...p}><rect x="3" y="4" width="18" height="17" rx="2.5" /><path d="M3 9h18M8 2v4M16 2v4" /></svg>;
+    case "focus": return <svg {...p}><rect x="4" y="5" width="16" height="14" rx="2.5" /><path d="M8 12h8" /></svg>;
+    case "check": return <svg {...p} strokeWidth="3"><path d="M5 12.5l4 4 10-10" /></svg>;
+    case "plus": return <svg {...p} strokeWidth="2.4"><path d="M12 5v14M5 12h14" /></svg>;
+    case "gear": return <svg {...p}><circle cx="12" cy="12" r="3.2" /><path d="M19.4 13a1.6 1.6 0 00.3 1.8l.1.1a2 2 0 11-2.8 2.8l-.1-.1a1.6 1.6 0 00-2.7.7 1.6 1.6 0 01-3.2 0 1.6 1.6 0 00-2.7-.7l-.1.1a2 2 0 11-2.8-2.8l.1-.1A1.6 1.6 0 004.6 13a1.6 1.6 0 010-3.2 1.6 1.6 0 001.5-2.7l-.1-.1a2 2 0 112.8-2.8l.1.1a1.6 1.6 0 002.7-.7 1.6 1.6 0 013.2 0 1.6 1.6 0 002.7.7l.1-.1a2 2 0 112.8 2.8l-.1.1a1.6 1.6 0 00-.3 1.8 1.6 1.6 0 011.4 1.6 1.6 1.6 0 01-1.5 1.6z" /></svg>;
+    case "x": return <svg {...p}><path d="M6 6l12 12M18 6L6 18" /></svg>;
+    case "grip": return <svg {...p} fill="currentColor" stroke="none"><circle cx="9" cy="6" r="1.5" /><circle cx="15" cy="6" r="1.5" /><circle cx="9" cy="12" r="1.5" /><circle cx="15" cy="12" r="1.5" /><circle cx="9" cy="18" r="1.5" /><circle cx="15" cy="18" r="1.5" /></svg>;
+    case "pencil": return <svg {...p}><path d="M14 4l6 6M3 21l1-4L16.5 4.5a2.12 2.12 0 0 1 3 3L7 20z" /></svg>;
+    case "skip": return <svg {...p} fill="currentColor" stroke="none"><path d="M5 5.5a1 1 0 0 1 1.6-.8l8 6a1 1 0 0 1 0 1.6l-8 6A1 1 0 0 1 5 17.5z" /><rect x="16.5" y="5" width="2.8" height="14" rx="1.2" /></svg>;
+    case "sprig": return <svg {...p}><path d="M12 21 C 11 15, 12 11, 14.5 6" /><path d="M12 13.5 C 8 13, 6 10.5, 6.5 8.3 C 9 8.8, 11.4 10.8, 12 13.5 Z" /><path d="M13.1 9.6 C 15 9.1, 17.6 7, 18 4.8 C 15.8 5.3, 13.9 7.1, 13.1 9.6 Z" /></svg>;
+    case "spark": return <svg {...p}><path d="M12 2.5 C 13 9, 15 11, 21.5 12 C 15 13, 13 15, 12 21.5 C 11 15, 9 13, 2.5 12 C 9 11, 11 9, 12 2.5 Z" /></svg>;
+    case "shuffle": return <svg {...p}><path d="M16 3h5v5" /><path d="M4 20 L20.5 3.5" /><path d="M21 16v5h-5" /><path d="M15 15l6 6" /><path d="M4 4l5 5" /></svg>;
+    case "repeat": return <svg {...p}><path d="M17 2l4 4-4 4" /><path d="M3 11v-1a4 4 0 0 1 4-4h14" /><path d="M7 22l-4-4 4-4" /><path d="M21 13v1a4 4 0 0 1-4 4H3" /></svg>;
+    case "wand": return <svg {...p}><path d="M5 19 L15 9" /><path d="M14 6.4 C 14.4 8, 15 8.6, 16.6 9 C 15 9.4, 14.4 10, 14 11.6 C 13.6 10, 13 9.4, 11.4 9 C 13 8.6, 13.6 8, 14 6.4 Z" /><path d="M19 13.6 C 19.2 14.4, 19.5 14.7, 20.3 14.9 C 19.5 15.1, 19.2 15.4, 19 16.2 C 18.8 15.4, 18.5 15.1, 17.7 14.9 C 18.5 14.7, 18.8 14.4, 19 13.6 Z" /></svg>;
+    default: return null;
+  }
+}
+
+/* ===================================================================
+   7. ROOT APP
+   =================================================================== */
+function App() {
+  const [state, setState] = useState(loadState);
+  const [tab, setTab] = useState("today");
+  const [capture, setCapture] = useState(false);
+  const [settingsOpen, setSettingsOpen] = useState(false);
+  const [anchorsOpen, setAnchorsOpen] = useState(false);
+  const [regularsOpen, setRegularsOpen] = useState(false);
+
+  // editor / sheet stacks
+  const [editTask, setEditTask] = useState(null);      // task being edited (or {new:true})
+  const [moveTask, setMoveTask] = useState(null);      // task to send to area/day
+  const [stuckTask, setStuckTask] = useState(undefined); // undefined=closed; null or task = open
+  const [handoff, setHandoff] = useState(null);
+  const [focusScope, setFocusScope] = useState(null);   // null = show the focus chooser
+
+  const [toasts, setToasts] = useState([]);
+  const skipped = useRef([]); // ids sent to back of notecard deck this session
+
+  // one-time rollover + un-hide on mount
+  useEffect(() => {
+    setState((s) => {
+      const n = structuredClone(s);
+      runRollover(n);
+      return n;
+    });
+  }, []);
+
+  useEffect(() => { saveState(state); }, [state]);
+
+  const update = useCallback((producer) => {
+    setState((s) => { const n = structuredClone(s); producer(n); return n; });
+  }, []);
+
+  const toast = useCallback((text, tone = "warm") => {
+    const id = uid();
+    setToasts((t) => [...t, { id, text, tone }]);
+    setTimeout(() => setToasts((t) => t.filter((x) => x.id !== id)), 2800);
+  }, []);
+
+  const view = state.settings.view;
+  const setView = (v) => update((s) => { s.settings.view = v; });
+
+  const areaById = useMemo(() => Object.fromEntries(state.areas.map((a) => [a.id, a])), [state.areas]);
+  const taskById = useMemo(() => Object.fromEntries(state.tasks.map((t) => [t.id, t])), [state.tasks]);
+  const childrenOf = useCallback((id) => state.tasks.filter((t) => t.parentId === id && t.status !== "released"), [state.tasks]);
+
+  // -------- core task ops --------
+  const captureThought = (text, opts = {}) => {
+    const v = text.trim(); if (!v) return;
+    update((s) => {
+      const order = s.tasks.reduce((m, t) => Math.max(m, t.order || 0), 0) + 1;
+      s.tasks.push({
+        id: uid(), title: v, areaId: opts.areaId ?? null, parentId: null, floor: null, disguise: null,
+        done: false, completedAt: null, createdAt: TODAY, scheduledDate: opts.scheduledDate ?? null,
+        startTime: opts.startTime ?? null, durationMin: opts.startTime ? 30 : null,
+        firstScheduledAt: opts.scheduledDate ?? null, rollCount: 0,
+        status: "active", hiddenUntil: null, gentleAsked: false, lastTouchedAt: TODAY, order,
+      });
+    });
+  };
+
+  const markOld = (t) => { if (isOld(t)) toast(rand(OLD_BONUS_LINES), "old"); };
+
+  const completeTask = (id) => {
+    const t = taskById[id];
+    if (!t) return;
+    const wasOld = isOld(t);
+    update((s) => {
+      const task = s.tasks.find((x) => x.id === id);
+      if (!task) return;
+      task.done = !task.done;
+      task.completedAt = task.done ? new Date().toISOString() : null;
+      task.lastTouchedAt = TODAY;
+      // parent auto-completes when all children done
+      if (task.parentId) {
+        const sibs = s.tasks.filter((x) => x.parentId === task.parentId && x.status !== "released");
+        const parent = s.tasks.find((x) => x.id === task.parentId);
+        if (parent) {
+          const allDone = sibs.length > 0 && sibs.every((x) => x.done);
+          parent.done = allDone;
+          parent.completedAt = allDone ? new Date().toISOString() : null;
+        }
+      }
+    });
+    if (t.done) return; // we just un-checked it; stay quiet
+    // celebration: full + floor are identical. occasional wry seasoning at low stakes.
+    const line = Math.random() < 0.18 ? rand(WRY_LINES) : rand(COMPLETION_LINES);
+    toast(line, "warm");
+    if (wasOld) setTimeout(() => toast(rand(OLD_BONUS_LINES), "old"), 900);
+  };
+
+  const lightPilot = (id) => {
+    const p = state.pilots.find((x) => x.id === id);
+    const already = p && litToday(p);
+    update((s) => {
+      const pl = s.pilots.find((x) => x.id === id);
+      if (!pl) return;
+      if (!pl.history) pl.history = {};
+      if (pl.history[TODAY]) delete pl.history[TODAY]; // tap again to un-light, silently
+      else pl.history[TODAY] = true;
+    });
+    if (!already) toast(rand(PILOT_LINES), "warm"); // capped: one warm line, nothing more
+  };
+
+  const saveTask = (data) => {
+    update((s) => {
+      if (data.id) {
+        const t = s.tasks.find((x) => x.id === data.id);
+        if (!t) return;
+        Object.assign(t, { title: data.title, floor: data.floor || null, disguise: data.disguise || null });
+        t.lastTouchedAt = TODAY;
+      } else {
+        const order = s.tasks.reduce((m, t) => Math.max(m, t.order || 0), 0) + 1;
+        s.tasks.push({
+          id: uid(), title: data.title, areaId: data.areaId ?? null, parentId: data.parentId ?? null,
+          floor: data.floor || null, disguise: data.disguise || null, done: false, completedAt: null, createdAt: TODAY,
+          scheduledDate: data.scheduledDate ?? null, startTime: null, durationMin: null,
+          firstScheduledAt: data.scheduledDate ?? null, rollCount: 0, status: "active",
+          hiddenUntil: null, gentleAsked: false, lastTouchedAt: TODAY, order,
+        });
+      }
+    });
+  };
+
+  const addSubtasks = (parentId, titles) => {
+    update((s) => {
+      let order = s.tasks.reduce((m, t) => Math.max(m, t.order || 0), 0) + 1;
+      titles.map((t) => t.trim()).filter(Boolean).forEach((title) => {
+        s.tasks.push({
+          id: uid(), title, areaId: s.tasks.find((x) => x.id === parentId)?.areaId ?? null,
+          parentId, floor: null, done: false, completedAt: null, createdAt: TODAY,
+          scheduledDate: null, startTime: null, durationMin: null, firstScheduledAt: null,
+          rollCount: 0, status: "active", hiddenUntil: null, gentleAsked: false, lastTouchedAt: TODAY, order: order++,
+        });
+      });
+      const p = s.tasks.find((x) => x.id === parentId);
+      if (p) { p.done = false; p.completedAt = null; } // re-opening with new subtasks
+    });
+  };
+
+  const sendTo = ({ id, areaId, scheduledDate, startTime, durationMin, unschedule }) => {
+    const t = taskById[id];
+    const wasOld = t && isOld(t);
+    update((s) => {
+      const task = s.tasks.find((x) => x.id === id);
+      if (!task) return;
+      if (areaId !== undefined) task.areaId = areaId;
+      if (unschedule) { task.scheduledDate = null; task.startTime = null; task.durationMin = null; }
+      else if (scheduledDate !== undefined) {
+        task.scheduledDate = scheduledDate;
+        task.startTime = startTime ?? null;
+        task.durationMin = durationMin ?? (startTime ? 30 : null);
+        if (!task.firstScheduledAt) task.firstScheduledAt = scheduledDate;
+      }
+      task.lastTouchedAt = TODAY;
+    });
+    if (wasOld) toast(rand(OLD_BONUS_LINES), "old");
+  };
+
+  // -------- gentle question exits --------
+  const gentleKeep = (id) => update((s) => { const t = s.tasks.find((x) => x.id === id); if (t) { t.gentleAsked = true; t.firstScheduledAt = TODAY; t.lastTouchedAt = TODAY; } });
+  const gentleHide = (id) => {
+    update((s) => { const t = s.tasks.find((x) => x.id === id); if (t) { t.gentleAsked = true; t.status = "hidden"; t.hiddenUntil = addDaysStr(TODAY, 30); } });
+    toast("Tucked away. It'll come back on its own.", "warm");
+  };
+  const gentleLetGo = (id) => {
+    update((s) => { const t = s.tasks.find((x) => x.id === id); if (t) { t.gentleAsked = true; t.status = "released"; t.done = true; t.completedAt = new Date().toISOString(); } });
+    toast("Released. Some things are just done being yours.", "warm");
+  };
+
+  const releaseTask = (id) => {
+    update((s) => { const t = s.tasks.find((x) => x.id === id); if (t) { t.status = "released"; t.done = true; t.completedAt = new Date().toISOString(); } });
+    toast("Released. Some things are just done being yours.", "warm");
+  };
+
+  // Drag-to-reorder: permute the order values among just these ids, leaving everything else put.
+  const reorderTasks = (ids) => update((s) => {
+    const vals = ids.map((id) => { const t = s.tasks.find((x) => x.id === id); return t ? (t.order || 0) : 0; }).sort((a, b) => a - b);
+    ids.forEach((id, i) => { const t = s.tasks.find((x) => x.id === id); if (t) t.order = vals[i]; });
+  });
+
+  // Drag/stretch a calendar event: change its start time and/or duration.
+  const setEventTime = (id, patch) => update((s) => {
+    const t = s.tasks.find((x) => x.id === id);
+    if (!t) return;
+    if (patch.startTime !== undefined) t.startTime = patch.startTime;
+    if (patch.durationMin !== undefined) t.durationMin = patch.durationMin;
+    if (t.startTime && !t.durationMin) t.durationMin = 30;
+    t.lastTouchedAt = TODAY;
+  });
+
+  // Enter focus with an explicit scope (from the chooser or a section's focus chip).
+  const startFocus = (scope) => { skipped.current = []; setFocusScope(scope); setTab("focus"); };
+
+  // Defuse: set/clear a task's disguise (real title is left untouched).
+  const setDisguise = (id, disguise) => update((s) => { const t = s.tasks.find((x) => x.id === id); if (t) { t.disguise = disguise || null; t.lastTouchedAt = TODAY; } });
+
+  // -------- regular tasks (reusable templates) --------
+  const saveTemplate = ({ title, areaId, floor, subtasks }) => {
+    const v = (title || "").trim(); if (!v) return;
+    update((s) => {
+      if (!s.templates) s.templates = [];
+      s.templates.push({ id: uid(), title: v, areaId: areaId ?? null, floor: floor || null, subtasks: (subtasks || []).map((x) => x.trim()).filter(Boolean) });
+    });
+    toast("Saved as a regular. Reuse it any time.", "warm");
+  };
+  const deleteTemplate = (id) => update((s) => { s.templates = (s.templates || []).filter((t) => t.id !== id); });
+  const instantiateTemplate = (tplId, { subtasks, areaId }) => {
+    update((s) => {
+      const tpl = (s.templates || []).find((t) => t.id === tplId);
+      if (!tpl) return;
+      let order = s.tasks.reduce((m, t) => Math.max(m, t.order || 0), 0) + 1;
+      const area = areaId !== undefined ? areaId : (tpl.areaId ?? null);
+      const parentId = uid();
+      const base = { areaId: area, floor: null, disguise: null, done: false, completedAt: null, createdAt: TODAY, scheduledDate: null, startTime: null, durationMin: null, firstScheduledAt: null, rollCount: 0, status: "active", hiddenUntil: null, gentleAsked: false, lastTouchedAt: TODAY };
+      s.tasks.push({ ...base, id: parentId, title: tpl.title, parentId: null, floor: tpl.floor || null, order: order++ });
+      (subtasks || []).forEach((title) => {
+        s.tasks.push({ ...base, id: uid(), title, parentId, order: order++ });
+      });
+    });
+    toast("Added, steps and all.", "warm");
+  };
+
+  // -------- anchors (pilot lights): user-managed, recommend 3, cap at 6 --------
+  const ANCHOR_CAP = 6;
+  const addPilot = (name) => {
+    const v = name.trim(); if (!v) return;
+    update((s) => { if (s.pilots.length < ANCHOR_CAP) s.pilots.push({ id: uid(), name: v, history: {} }); });
+  };
+  const renamePilot = (id, name) => update((s) => { const p = s.pilots.find((x) => x.id === id); if (p) p.name = name; });
+  const removePilot = (id) => update((s) => { s.pilots = s.pilots.filter((x) => x.id !== id); });
+
+  const ctx = {
+    state, update, toast, view, setView, areaById, taskById, childrenOf,
+    completeTask, lightPilot, saveTask, addSubtasks, sendTo, captureThought,
+    setEditTask, setMoveTask, setStuckTask, setHandoff, releaseTask,
+    gentleKeep, gentleHide, gentleLetGo, reorderTasks, setEventTime, startFocus,
+    addPilot, renamePilot, removePilot, anchorCap: ANCHOR_CAP, openAnchors: () => setAnchorsOpen(true),
+    openCapture: () => setCapture(true), setDisguise,
+    saveTemplate, deleteTemplate, instantiateTemplate, openRegulars: () => setRegularsOpen(true),
+  };
+
+  const demoHour = state.settings.demoHour;
+  const clockHour = demoHour == null ? NOW.getHours() : demoHour;
+
+  return (
+    <div className="app">
+      <div className="toast-wrap">
+        {toasts.map((t) => <div key={t.id} className={"toast " + t.tone}>{t.text}</div>)}
+      </div>
+
+      {tab !== "focus" && (
+        <div className="topbar">
+          <div className="wordmark">Tend<span className="dot">.</span></div>
+          <div className="seg">
+            {["personal", "work", "everything"].map((v) => (
+              <button key={v} className={view === v ? "on" : ""} onClick={() => setView(v)}>
+                {v === "everything" ? "Everything" : v[0].toUpperCase() + v.slice(1)}
+              </button>
+            ))}
+          </div>
+          <button className="iconbtn" onClick={() => setSettingsOpen(true)} aria-label="Settings"><Icon name="gear" size={20} /></button>
+        </div>
+      )}
+
+      {tab === "today" && <TodayScreen ctx={ctx} clockHour={clockHour} />}
+      {tab === "inbox" && <InboxScreen ctx={ctx} />}
+      {tab === "week" && <WeekScreen ctx={ctx} clockHour={clockHour} />}
+      {tab === "spark" && <SparkScreen ctx={ctx} />}
+      {tab === "focus" && (
+        focusScope
+          ? <NotecardScreen ctx={ctx} skipped={skipped} scope={focusScope}
+              onExit={() => { setFocusScope(null); setTab("today"); }}
+              onChangeScope={() => { skipped.current = []; setFocusScope(null); }} />
+          : <FocusChooser onPick={(sc) => { skipped.current = []; setFocusScope(sc); }} />
+      )}
+
+      {/* Always-one-tap-away capture */}
+      {tab !== "focus" && (
+        <button className="fab" onClick={() => setCapture(true)} aria-label="Capture a thought"><Icon name="plus" size={26} /></button>
+      )}
+
+      {/* Bottom nav — hidden while a focus card is up, for full immersion */}
+      {!(tab === "focus" && focusScope) && (
+        <div className="nav">
+          <div className="nav-inner">
+            {[["today", "Today"], ["inbox", "Tasks"], ["week", "Week"], ["spark", "Spark"], ["focus", "Focus"]].map(([k, lbl]) => (
+              <button key={k} className={tab === k ? "on" : ""} onClick={() => { if (k === "focus") { skipped.current = []; setFocusScope(null); } setTab(k); }}>
+                <span className="navbubble"><Icon name={k} size={20} /></span>
+                <span className="lbl">{lbl}</span>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* ---- overlays ---- */}
+      {capture && <CaptureSheet onCapture={captureThought} areas={state.areas} onClose={() => setCapture(false)} />}
+      {settingsOpen && <SettingsSheet ctx={ctx} onClose={() => setSettingsOpen(false)} />}
+      {anchorsOpen && <AnchorsSheet ctx={ctx} onClose={() => setAnchorsOpen(false)} />}
+      {regularsOpen && <RegularsSheet ctx={ctx} onClose={() => setRegularsOpen(false)} />}
+      {editTask && <TaskEditor ctx={ctx} task={editTask} onClose={() => setEditTask(null)} />}
+      {moveTask && <MoveSheet ctx={ctx} task={moveTask} onClose={() => setMoveTask(null)} />}
+      {stuckTask !== undefined && <SparkFlow ctx={ctx} task={stuckTask} onClose={() => setStuckTask(undefined)} />}
+      {handoff && <HandoffSheet ctx={ctx} task={handoff} onClose={() => setHandoff(null)} />}
+    </div>
+  );
+}
+
+/* ===================================================================
+   8. TASK ROW (used in Today, Inbox, Areas)
+   =================================================================== */
+// A "+" button per row that opens a small menu: Edit / Move / (Shuffle the steps) / Need a spark.
+function RowMenu({ ctx, task }) {
+  const [open, setOpen] = useState(false);
+  const { setEditTask, setMoveTask, setStuckTask, startFocus, childrenOf } = ctx;
+  const hasKids = childrenOf(task.id).length > 0;
+  const pick = (fn) => (e) => { e.stopPropagation(); setOpen(false); fn(); };
+  return (
+    <div className="row-more-wrap">
+      <button className={"row-more" + (open ? " open" : "")} onClick={(e) => { e.stopPropagation(); setOpen((o) => !o); }} aria-label="Edit, move, or get unstuck">
+        <Icon name="pencil" size={15} />
+      </button>
+      {open && (
+        <>
+          <div className="row-menu-scrim" onClick={(e) => { e.stopPropagation(); setOpen(false); }} />
+          <div className="row-menu" onClick={(e) => e.stopPropagation()}>
+            <button onClick={pick(() => setEditTask(task))}>Edit</button>
+            <button onClick={pick(() => setMoveTask(task))}>Move</button>
+            {hasKids && <button onClick={pick(() => startFocus({ kind: "subtasks", parentId: task.id, roulette: true }))}>Roulette the steps</button>}
+            <button onClick={pick(() => setStuckTask(task))}>Need a spark</button>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
+
+// Renders a task's (possibly disguised) title. If disguised, press/tap the text
+// to momentarily reveal the true word — no button, no icon, just the gesture.
+function TaskTitle({ task, className, style }) {
+  const [revealed, setRevealed] = useState(false);
+  const timer = useRef(null);
+  if (!task.disguise) return <span className={className} style={style}>{displayTitle(task)}</span>;
+  const show = (e) => { e.stopPropagation(); clearTimeout(timer.current); setRevealed(true); };
+  const hideSoon = (e) => { if (e) e.stopPropagation(); clearTimeout(timer.current); timer.current = setTimeout(() => setRevealed(false), 1300); };
+  return (
+    <span
+      className={(className || "") + " disguised"}
+      style={style}
+      onPointerDown={show}
+      onPointerUp={hideSoon}
+      onPointerLeave={hideSoon}
+      onClick={(e) => e.stopPropagation()}
+    >{revealed ? task.title : displayTitle(task)}</span>
+  );
+}
+
+function TaskRow({ ctx, task, showArea, showParentMeta, dragHandle }) {
+  const { completeTask, setEditTask, setMoveTask, setStuckTask, areaById, childrenOf } = ctx;
+  const kids = childrenOf(task.id);
+  const parent = task.parentId ? ctx.taskById[task.parentId] : null;
+  const area = task.areaId ? areaById[task.areaId] : null;
+
+  // Date chip: "Today" is left unsaid (it's implied), but keep a time or a future day.
+  const timeStr = task.startTime ? fmtTime(task.startTime) : null;
+  const dateChip = task.scheduledDate
+    ? (task.scheduledDate === TODAY ? timeStr : prettyDay(task.scheduledDate) + (timeStr ? " · " + timeStr : ""))
+    : null;
+  const showMeta = (showArea && area) || dateChip || kids.length > 0;
+
+  return (
+    <div>
+      <div className="task">
+        <button className={"check" + (task.done ? " done" : "")} onClick={() => completeTask(task.id)} aria-label="Done">
+          <Icon name="check" size={13} />
+        </button>
+        <div className="task-body" onClick={() => setEditTask(task)}>
+          {parent && showParentMeta && <div className="task-mother">({displayTitle(parent)})</div>}
+          <TaskTitle task={task} className={"task-title" + (task.done ? " done" : "")} />
+          {task.floor && <div className="task-floor">{task.floor} is good enough</div>}
+          {showMeta && (
+            <div className="task-meta">
+              {showArea && area && <span className="chip area">{area.name}</span>}
+              {dateChip && <span className={"chip " + (task.startTime ? "time" : "")}>{dateChip}</span>}
+              {kids.length > 0 && <span className="chip area">{kids.filter((k) => k.done).length}/{kids.length} steps</span>}
+            </div>
+          )}
+        </div>
+        <div className="task-side">
+          {dragHandle && <button className="grip" {...dragHandle} aria-label="Drag to reorder"><Icon name="grip" size={16} /></button>}
+          <RowMenu ctx={ctx} task={task} />
+        </div>
+      </div>
+      {kids.length > 0 && (
+        <div className="subwrap">
+          {kids.map((k) => (
+            <div className="subrow" key={k.id} onClick={() => setMoveTask(k)}>
+              <button className={"subcheck" + (k.done ? " done" : "")} onClick={(e) => { e.stopPropagation(); completeTask(k.id); }}>
+                {k.done && <Icon name="check" size={10} />}
+              </button>
+              <span className={"subtitle" + (k.done ? " done" : "")}>{displayTitle(k)}</span>
+              {k.scheduledDate
+                ? <span className="subday">{k.scheduledDate === TODAY ? "Today" : prettyDay(k.scheduledDate)}{k.startTime ? " · " + fmtTime(k.startTime) : ""}</span>
+                : <span className="subday faint">add a day</span>}
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ===================================================================
+   8b. REORDER LIST — pointer-based drag-to-reorder (touch + mouse).
+   Renders its own .card; permutes order among the dragged list's members.
+   =================================================================== */
+function ReorderList({ items, render, onCommit }) {
+  const [order, setOrder] = useState(() => items.map((i) => i.id));
+  const [dragId, setDragId] = useState(null);
+  const refs = useRef(new Map());
+  const ord = useRef(order);
+  ord.current = order;
+
+  // Re-sync only when the SET of ids changes (add/remove). A pure reorder we
+  // just committed leaves the set identical, so we keep our order — no flicker.
+  useEffect(() => {
+    const ids = items.map((i) => i.id);
+    setOrder((prev) => {
+      const ps = new Set(prev);
+      const same = ids.length === prev.length && ids.every((id) => ps.has(id));
+      return same ? prev : ids;
+    });
+  }, [items.map((i) => i.id).join("|")]);
+
+  const byId = {};
+  items.forEach((i) => { byId[i.id] = i; });
+
+  const start = (id) => (e) => {
+    e.preventDefault();
+    setDragId(id);
+    const move = (ev) => {
+      const y = ev.clientY != null ? ev.clientY : (ev.touches && ev.touches[0] ? ev.touches[0].clientY : 0);
+      const cur = ord.current;
+      const others = cur.filter((x) => x !== id);
+      let index = others.length;
+      for (let i = 0; i < others.length; i++) {
+        const el = refs.current.get(others[i]);
+        if (!el) continue;
+        const r = el.getBoundingClientRect();
+        if (y < r.top + r.height / 2) { index = i; break; }
+      }
+      const next = others.slice(); next.splice(index, 0, id);
+      if (next.join("|") !== cur.join("|")) { ord.current = next; setOrder(next); }
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setDragId(null);
+      onCommit(ord.current);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  return (
+    <div className="card">
+      {order.map((id) => {
+        const item = byId[id];
+        if (!item) return null;
+        const lifted = dragId === id;
+        return (
+          <div
+            key={id}
+            ref={(el) => { if (el) refs.current.set(id, el); else refs.current.delete(id); }}
+            className={"reorder-item" + (lifted ? " lifted" : "")}
+          >
+            {render(item, { onPointerDown: start(id) }, lifted)}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ===================================================================
+   8c. FOCUS CHOOSER — pick a scope before dealing the first card.
+   =================================================================== */
+function FocusChooser({ onPick }) {
+  const opts = [
+    { view: "personal", label: "Personal", sub: "Home, Family, Self" },
+    { view: "work", label: "Work", sub: "Just work things" },
+    { view: "everything", label: "Everything", sub: "All of it, one card at a time" },
+  ];
+  return (
+    <div className="chooser fade-in">
+      <h2>Focus on…</h2>
+      <p>One card at a time. Pick the part of life to sit with.</p>
+      <div className="chooser-btns">
+        {opts.map((o) => (
+          <button key={o.view} className="chooser-btn" onClick={() => onPick({ kind: "view", view: o.view })}>
+            <Icon name="focus" size={18} />
+            <span>{o.label}<br /><span className="sub">{o.sub}</span></span>
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   9. TODAY SCREEN — hearth + today's list + gentle questions
+   =================================================================== */
+function TodayScreen({ ctx, clockHour }) {
+  const { state, view, areaById, lightPilot } = ctx;
+
+  // Gentle questions: capture zombies once on mount and mark them asked, so the
+  // prompt appears ONCE per task and never repeats — even if simply ignored.
+  const [shownIds, setShownIds] = useState(null);
+  const [dismissed, setDismissed] = useState(() => new Set());
+  useEffect(() => {
+    const z = state.tasks.filter((t) => isZombie(t));
+    setShownIds(z.map((t) => t.id));
+    if (z.length) ctx.update((s) => z.forEach((zt) => { const x = s.tasks.find((y) => y.id === zt.id); if (x) x.gentleAsked = true; }));
+  }, []); // once
+
+  const gentleVisibleIds = (shownIds || []).filter((id) => {
+    const t = ctx.taskById[id];
+    if (!t || t.status !== "active" || t.done || dismissed.has(id)) return false;
+    return inView(t.areaId ? areaById[t.areaId] : null, view);
+  });
+  const dismiss = (id) => setDismissed((d) => { const n = new Set(d); n.add(id); return n; });
+
+  // leaf tasks scheduled for today, in view, not resting/hidden/released
+  const todays = state.tasks.filter((t) => {
+    if (t.done || t.status !== "active") return false;
+    if (t.scheduledDate !== TODAY) return false;
+    if (ctx.childrenOf(t.id).length > 0) return false; // parents shown via their leaves elsewhere; here scheduled leaves only
+    if (gentleVisibleIds.includes(t.id)) return false; // surfaced as a gentle question instead
+    const area = t.areaId ? areaById[t.areaId] : null;
+    if (!inView(area, view)) return false;
+    if (area && areaResting(area, clockHour, view)) return false;
+    return true;
+  }).sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  const greeting = (() => {
+    const h = clockHour;
+    if (h < 5) return "Still up";
+    if (h < 12) return "Morning";
+    if (h < 17) return "Afternoon";
+    if (h < 22) return "Evening";
+    return "Late one";
+  })();
+
+  return (
+    <div className="scroll fade-in">
+      <div className="screen-title">{greeting}.</div>
+      <div className="screen-sub">Glad you're here.</div>
+
+      {/* Hearth */}
+      <div className="sec-head">
+        <div className="section-h">Today's anchors</div>
+        <button className="focus-chip" onClick={ctx.openAnchors}><Icon name="plus" size={13} /> anchors</button>
+      </div>
+      <div className="hearth">
+        {state.pilots.length === 0 ? (
+          <button className="anchor-empty" onClick={ctx.openAnchors}>Set a daily anchor — something small.</button>
+        ) : (
+        <div className="hearth-row">
+          {state.pilots.map((p) => {
+            const lit = litToday(p);
+            const streak = streakOf(p);
+            return (
+              <button key={p.id} className="pilot" onClick={() => lightPilot(p.id)}>
+                <span className={"flame" + (lit ? " lit" : "")} />
+                <span className="pilot-name">{p.name}</span>
+                <span className={"pilot-streak" + (streak > 0 ? " warm" : "")}>
+                  {streak > 0 ? `${streak} day${streak > 1 ? "s" : ""}` : " "}
+                </span>
+              </button>
+            );
+          })}
+        </div>
+        )}
+      </div>
+
+      {/* Gentle questions (inline, never blocking) */}
+      {gentleVisibleIds.map((id) => <GentleQuestion key={id} ctx={ctx} task={ctx.taskById[id]} onResolve={() => dismiss(id)} />)}
+
+      {/* Today's list */}
+      <div className="sec-head">
+        <div className="section-h">On today</div>
+        {todays.length > 0 && (
+          <button className="focus-chip" onClick={() => ctx.startFocus({ kind: "today" })}><Icon name="focus" size={14} /> focus these</button>
+        )}
+      </div>
+      {todays.length === 0 ? (
+        <div className="empty">
+          <div className="em-big">Clear for now. That's allowed.</div>
+        </div>
+      ) : (
+        <ReorderList
+          items={todays}
+          onCommit={ctx.reorderTasks}
+          render={(t, handle) => <TaskRow ctx={ctx} task={t} showParentMeta dragHandle={handle} />}
+        />
+      )}
+    </div>
+  );
+}
+
+function GentleQuestion({ ctx, task, onResolve }) {
+  const { gentleKeep, gentleHide, gentleLetGo, setHandoff } = ctx;
+  const r = (fn) => () => { fn(); onResolve && onResolve(); };
+  return (
+    <div className="gentle">
+      <p>“{displayTitle(task)}” has been riding along a while. Still yours?</p>
+      <div className="gentle-actions">
+        <button onClick={r(() => gentleKeep(task.id))}>Keep</button>
+        <button onClick={r(() => gentleHide(task.id))}>Hide for now</button>
+        <button onClick={r(() => setHandoff(task))}>Hand it off</button>
+        <button onClick={r(() => gentleLetGo(task.id))}>Let it go</button>
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   10. INBOX SCREEN — brain dump + unsorted captures + Areas below
+   =================================================================== */
+function InboxScreen({ ctx }) {
+  const { state, captureThought, view } = ctx;
+  const [draft, setDraft] = useState("");
+
+  const inbox = state.tasks
+    .filter((t) => t.status === "active" && !t.done && t.areaId == null && t.parentId == null && t.scheduledDate == null)
+    .sort((a, b) => (a.order || 0) - (b.order || 0));
+
+  const submit = () => { captureThought(draft); setDraft(""); };
+
+  const areasView = state.areas.filter((a) => inView(a, view));
+
+  return (
+    <div className="scroll fade-in">
+      <div className="screen-title">Tasks</div>
+      <div className="screen-sub">Catch it now. Sort it never, or later.</div>
+
+      <div className="card" style={{ padding: "6px 8px" }}>
+        <input
+          className="capture-input"
+          style={{ fontSize: 18, padding: "12px 8px" }}
+          placeholder="What's on your mind?"
+          value={draft}
+          onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => { if (e.key === "Enter") submit(); }}
+        />
+      </div>
+
+      <button className="regular-add" onClick={ctx.openRegulars}><Icon name="repeat" size={15} /> Add a regular task</button>
+
+      {inbox.length === 0 ? (
+        <div className="empty">
+          <div className="em-big">Nothing waiting.</div>
+          <div className="em-philosophy">Half-assed counts here.</div>
+        </div>
+      ) : (
+        <>
+          <div className="sec-head">
+            <div className="section-h">Caught, unsorted</div>
+            <button className="focus-chip" onClick={() => ctx.startFocus({ kind: "inbox" })}><Icon name="focus" size={14} /> focus these</button>
+          </div>
+          <ReorderList
+            items={inbox}
+            onCommit={ctx.reorderTasks}
+            render={(t, handle) => <InboxItem ctx={ctx} task={t} dragHandle={handle} />}
+          />
+        </>
+      )}
+
+      {/* Life areas */}
+      <div className="section-h">Life areas</div>
+      {areasView.map((area) => {
+        const tasks = state.tasks
+          .filter((t) => t.status === "active" && t.areaId === area.id && t.parentId == null)
+          .sort((a, b) => (a.order || 0) - (b.order || 0));
+        return (
+          <div key={area.id}>
+            <div className="sec-head" style={{ margin: "16px 6px 6px" }}>
+              <span style={{ fontWeight: 700, fontSize: 16 }}>{area.name}</span>
+              {tasks.length > 0 && <button className="focus-chip" onClick={() => ctx.startFocus({ kind: "area", areaId: area.id })}><Icon name="focus" size={14} /> focus</button>}
+            </div>
+            {tasks.length === 0 ? (
+              <div style={{ fontSize: 13, color: "var(--ink-faint)", padding: "0 6px 6px" }}>Nothing here yet.</div>
+            ) : (
+              <ReorderList
+                items={tasks}
+                onCommit={ctx.reorderTasks}
+                render={(t, handle) => <TaskRow ctx={ctx} task={t} showParentMeta dragHandle={handle} />}
+              />
+            )}
+          </div>
+        );
+      })}
+    </div>
+  );
+}
+
+// An Inbox row with one-tap categorize (area pills) and add-a-time.
+function InboxItem({ ctx, task, dragHandle }) {
+  const { completeTask, sendTo, setEditTask, setStuckTask, state } = ctx;
+  const [timeOpen, setTimeOpen] = useState(false);
+  const [t, setT] = useState("");
+  return (
+    <div>
+      <div className="task">
+        <button className={"check" + (task.done ? " done" : "")} onClick={() => completeTask(task.id)} aria-label="Done"><Icon name="check" size={13} /></button>
+        <div className="task-body" onClick={() => setEditTask(task)}>
+          <TaskTitle task={task} className="task-title" />
+        </div>
+        <div className="task-side">
+          {dragHandle && <button className="grip" {...dragHandle} aria-label="Drag to reorder"><Icon name="grip" size={16} /></button>}
+          <RowMenu ctx={ctx} task={task} />
+        </div>
+      </div>
+      <div className="inbox-quick">
+        {state.areas.map((a) => (
+          <button key={a.id} className="qpill" onClick={() => sendTo({ id: task.id, areaId: a.id })}>{a.name}</button>
+        ))}
+        <button className="qpill time" onClick={() => setTimeOpen((o) => !o)}>+ time</button>
+      </div>
+      {timeOpen && (
+        <div className="inbox-sched">
+          <button className="qpill" onClick={() => sendTo({ id: task.id, scheduledDate: TODAY, startTime: t || null })}>Today</button>
+          <button className="qpill" onClick={() => sendTo({ id: task.id, scheduledDate: addDaysStr(TODAY, 1), startTime: t || null })}>Tomorrow</button>
+          <input type="date" min={TODAY} onChange={(e) => { if (e.target.value && e.target.value >= TODAY) sendTo({ id: task.id, scheduledDate: e.target.value, startTime: t || null }); }} />
+          <input type="time" value={t} onChange={(e) => setT(e.target.value)} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+/* ===================================================================
+   11. WEEK SCREEN — real calendar semantics, all-day vs timed
+   =================================================================== */
+function WeekScreen({ ctx, clockHour }) {
+  const { state, view, areaById, setMoveTask, setEventTime } = ctx;
+  const [weekStartViewed, setWeekStartViewed] = useState(weekStart);
+  const [sel, setSel] = useState(TODAY);
+  const days = Array.from({ length: 7 }, (_, i) => addDaysStr(weekStartViewed, i));
+
+  const shiftWeek = (delta) => {
+    const idx = days.indexOf(sel);
+    const wd = idx >= 0 ? idx : (fromStr(sel).getDay() + 6) % 7;
+    const nw = addDaysStr(weekStartViewed, delta * 7);
+    setWeekStartViewed(nw);
+    setSel(addDaysStr(nw, wd));
+  };
+  const jumpToday = () => { setWeekStartViewed(weekStart); setSel(TODAY); };
+
+  const eventsFor = (date) => state.tasks.filter((t) => {
+    if (t.status !== "active") return false;
+    if (t.scheduledDate !== date) return false;
+    const area = t.areaId ? areaById[t.areaId] : null;
+    if (!inView(area, view)) return false;
+    if (area && areaResting(area, clockHour, view)) return false;
+    return true;
+  });
+
+  const dayEvents = eventsFor(sel);
+  const timed = dayEvents.filter((t) => t.startTime).sort((a, b) => a.startTime.localeCompare(b.startTime));
+  const allday = dayEvents.filter((t) => !t.startTime);
+  const selD = fromStr(sel);
+  const d0 = fromStr(days[0]), d6 = fromStr(days[6]);
+  const rangeLabel = `${MONTHS[d0.getMonth()]} ${d0.getDate()} – ${d0.getMonth() === d6.getMonth() ? d6.getDate() : MONTHS[d6.getMonth()] + " " + d6.getDate()}`;
+  const onCurrentWeek = weekStartViewed === weekStart;
+
+  return (
+    <div className="scroll fade-in">
+      <div className="screen-title">Your week</div>
+      <div className="screen-sub">Plan ahead. Drag an all-day item onto a time to give it a slot.</div>
+
+      <div className="week-nav">
+        <button className="weeknav-arrow" onClick={() => shiftWeek(-1)} aria-label="Previous week">‹</button>
+        <div className="weeknav-center">
+          <span className="weeknav-label">{rangeLabel}</span>
+          {!onCurrentWeek && <button className="weeknav-today" onClick={jumpToday}>today</button>}
+        </div>
+        <button className="weeknav-arrow" onClick={() => shiftWeek(1)} aria-label="Next week">›</button>
+      </div>
+
+      <div className="week-strip">
+        {days.map((d) => {
+          const dd = fromStr(d);
+          const cnt = eventsFor(d).length;
+          return (
+            <button key={d} className={"wd" + (d === sel ? " sel" : "") + (d === TODAY ? " today" : "")} onClick={() => setSel(d)}>
+              <span className="wd-name">{WEEKDAYS[dd.getDay()]}</span>
+              <span className="wd-num">{dd.getDate()}</span>
+              <span className={"wd-dot" + (cnt ? "" : " empty")} />
+            </button>
+          );
+        })}
+      </div>
+
+      <div style={{ display: "flex", alignItems: "baseline", gap: 8, margin: "2px 4px 12px" }}>
+        <span style={{ fontWeight: 700, fontSize: 18 }}>{WEEKDAYS_LONG[selD.getDay()]}</span>
+        <span style={{ fontSize: 13, color: "var(--ink-faint)" }}>{sel === TODAY ? "Today · " : ""}{MONTHS[selD.getMonth()]} {selD.getDate()}</span>
+      </div>
+
+      <DayGrid
+        allday={allday}
+        timed={timed}
+        taskById={ctx.taskById}
+        onSchedule={(id, startTime) => setEventTime(id, { startTime, durationMin: 30 })}
+        onMove={(id, startTime) => setEventTime(id, { startTime })}
+        onResize={(id, durationMin) => setEventTime(id, { durationMin })}
+        onOpen={(t) => setMoveTask(t)}
+      />
+      <div className="grid-hint">Drag a block to move it. Pull the bottom edge to make it longer.</div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   11b. DAY GRID — timed events on an hour grid; drag to move, stretch to resize.
+   =================================================================== */
+function DayGrid({ allday, timed, taskById, onSchedule, onMove, onResize, onOpen }) {
+  const START_H = 6, END_H = 23, HOUR = 50, SNAP = 15;
+  const minY = (m) => (m - START_H * 60) / 60 * HOUR;
+  const totalH = (END_H - START_H) * HOUR;
+  const toMin = (s) => { const [h, m] = s.split(":").map(Number); return h * 60 + m; };
+  const minToTime = (m) => `${pad(Math.floor(m / 60))}:${pad(m % 60)}`;
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const gridRef = useRef(null);
+  const [drag, setDrag] = useState(null);    // move / resize an existing timed block
+  const [sched, setSched] = useState(null);  // drag an all-day chip onto a time slot
+
+  const down = (task, mode) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const startY = e.clientY;
+    const origStart = toMin(task.startTime);
+    const origDur = task.durationMin || 30;
+    const st = { id: task.id, mode, curStart: origStart, curDur: origDur, moved: false };
+    setDrag({ ...st });
+    const move = (ev) => {
+      const dy = (ev.clientY != null ? ev.clientY : 0) - startY;
+      if (Math.abs(dy) > 4) st.moved = true;
+      const dMin = Math.round((dy / HOUR * 60) / SNAP) * SNAP;
+      if (mode === "move") {
+        st.curStart = Math.round(clamp(origStart + dMin, START_H * 60, END_H * 60 - origDur) / SNAP) * SNAP;
+      } else {
+        st.curDur = Math.round(clamp(origDur + dMin, SNAP, END_H * 60 - origStart) / SNAP) * SNAP;
+      }
+      setDrag({ ...st });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      if (!st.moved) { setDrag(null); onOpen(task); return; }
+      if (mode === "move") onMove(task.id, minToTime(st.curStart));
+      else onResize(task.id, st.curDur);
+      setDrag(null);
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  // Drag an all-day chip down onto the grid → schedule it (30 min by default).
+  const startSchedule = (task) => (e) => {
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY;
+    const st = { id: task.id, title: task.title, moved: false, over: false, time: null, x: sx, y: sy };
+    setSched({ ...st });
+    const move = (ev) => {
+      if (Math.abs(ev.clientX - sx) > 4 || Math.abs(ev.clientY - sy) > 4) st.moved = true;
+      const g = gridRef.current;
+      if (g) {
+        const r = g.getBoundingClientRect();
+        st.over = ev.clientY >= r.top - 8 && ev.clientY <= r.bottom + 8;
+        st.time = clamp(START_H * 60 + Math.round(((ev.clientY - r.top) / HOUR * 60) / SNAP) * SNAP, START_H * 60, END_H * 60 - 30);
+      }
+      st.x = ev.clientX; st.y = ev.clientY;
+      setSched({ ...st });
+    };
+    const up = () => {
+      window.removeEventListener("pointermove", move);
+      window.removeEventListener("pointerup", up);
+      setSched(null);
+      if (!st.moved) { onOpen(task); return; }
+      if (st.over && st.time != null) onSchedule(task.id, minToTime(st.time));
+    };
+    window.addEventListener("pointermove", move);
+    window.addEventListener("pointerup", up);
+  };
+
+  const hours = [];
+  for (let h = START_H; h <= END_H; h++) hours.push(h);
+
+  return (
+    <>
+      <div className="allday-band">
+        <div className="lab">All day</div>
+        {allday.length === 0 ? (
+          <div className="allday-empty">Nothing all-day here.</div>
+        ) : (
+          <>
+            {allday.map((t) => {
+              const parent = t.parentId ? taskById[t.parentId] : null;
+              return (
+                <button key={t.id} className={"allday-chip" + (sched && sched.id === t.id ? " dragging" : "")} onPointerDown={startSchedule(t)}>
+                  {displayTitle(t)}{parent ? ` · ${displayTitle(parent)}` : ""}
+                </button>
+              );
+            })}
+            <div className="allday-hint">Drag one down onto a time to give it a slot.</div>
+          </>
+        )}
+      </div>
+
+      <div className="grid-wrap">
+        <div className="grid-inner" ref={gridRef} style={{ height: totalH }}>
+          {hours.map((h) => (
+            <React.Fragment key={h}>
+              <div className="hour-line" style={{ top: minY(h * 60) }} />
+              <div className="hour-label" style={{ top: minY(h * 60) }}>{fmtTime(pad(h) + ":00")}</div>
+            </React.Fragment>
+          ))}
+          {sched && sched.over && sched.time != null && (
+            <div className="gpreview" style={{ top: minY(sched.time), height: minY(sched.time + 30) - minY(sched.time) }}>
+              <div className="gtime">{fmtTime(minToTime(sched.time))} · 30m</div>
+              <div className="gtitle">{sched.title}</div>
+            </div>
+          )}
+          {timed.map((t) => {
+            const isDrag = drag && drag.id === t.id;
+            const start = isDrag ? drag.curStart : toMin(t.startTime);
+            const dur = isDrag ? drag.curDur : (t.durationMin || 30);
+            const parent = t.parentId ? taskById[t.parentId] : null;
+            return (
+              <div key={t.id}
+                className={"gblock" + (isDrag ? " dragging" : "")}
+                style={{ top: minY(start), height: Math.max(minY(start + dur) - minY(start), 28) }}
+                onPointerDown={down(t, "move")}>
+                <div className="gtime">{fmtTime(minToTime(start))} · {dur}m</div>
+                <div className="gtitle">{displayTitle(t)}</div>
+                {parent && <div className="gparent">{displayTitle(parent)}</div>}
+                <div className="ghandle" onPointerDown={down(t, "resize")} />
+              </div>
+            );
+          })}
+        </div>
+      </div>
+
+      {sched && sched.moved && <div className="gghost" style={{ left: sched.x, top: sched.y }}>{sched.title}</div>}
+    </>
+  );
+}
+
+/* ===================================================================
+   12. NOTECARD MODE — one task, full screen, no counts, no queue.
+   =================================================================== */
+function NotecardScreen({ ctx, scope, onExit, onChangeScope }) {
+  const { state, areaById, completeTask, setStuckTask } = ctx;
+
+  // Scoped at entry — a view, a single area, the inbox, today, or the subtasks
+  // of one broken-up task. Roulette mode deals the cards at random instead of in order.
+  const parentTask = scope.kind === "subtasks" ? ctx.taskById[scope.parentId] : null;
+  const scopeMatch = (t) => {
+    if (scope.kind === "subtasks") return t.parentId === scope.parentId;
+    if (scope.kind === "area") return t.areaId === scope.areaId;
+    if (scope.kind === "inbox") return t.areaId == null && t.parentId == null && t.scheduledDate == null;
+    if (scope.kind === "today") return t.scheduledDate === TODAY;
+    if (scope.view === "everything") return true;
+    const area = t.areaId ? areaById[t.areaId] : null;
+    return area ? area.kind === scope.view : false;
+  };
+  const scopeLabel = scope.kind === "subtasks" ? (parentTask ? displayTitle(parentTask) : "Steps")
+    : scope.kind === "area" ? (areaById[scope.areaId] ? areaById[scope.areaId].name : "Area")
+    : scope.kind === "inbox" ? "Unsorted"
+    : scope.kind === "today" ? "Today"
+    : scope.view === "everything" ? "Everything" : scope.view[0].toUpperCase() + scope.view.slice(1);
+
+  const deck = useMemo(() => state.tasks.filter((t) => {
+    if (t.done || t.status !== "active") return false;
+    if (ctx.childrenOf(t.id).length > 0) return false; // parents are represented by their leaves
+    return scopeMatch(t);
+  }), [state.tasks, scope.kind, scope.areaId, scope.view, scope.parentId]);
+
+  const [roulette, setRoulette] = useState(!!scope.roulette);
+  const [currentId, setCurrentId] = useState(null);
+  const [floorMode, setFloorMode] = useState(false);
+  const card = deck.find((t) => t.id === currentId) || deck[0] || null;
+
+  // Keep a valid current card; in roulette mode deal a random one.
+  useEffect(() => {
+    if (deck.length && !deck.some((t) => t.id === currentId)) {
+      setCurrentId(roulette ? deck[Math.floor(Math.random() * deck.length)].id : deck[0].id);
+    }
+  }, [deck, currentId, roulette]);
+  useEffect(() => { setFloorMode(false); }, [card && card.id]);
+
+  const pickNext = () => {
+    if (!card || deck.length <= 1) return;
+    if (roulette) {
+      const others = deck.filter((t) => t.id !== card.id);
+      setCurrentId(others[Math.floor(Math.random() * others.length)].id);
+    } else {
+      const i = deck.findIndex((t) => t.id === card.id);
+      setCurrentId(deck[(i + 1) % deck.length].id);
+    }
+  };
+  const toggleRoulette = () => setRoulette((r) => {
+    const nr = !r;
+    if (nr && deck.length) setCurrentId(deck[Math.floor(Math.random() * deck.length)].id);
+    return nr;
+  });
+  const skip = () => pickNext();                          // zero commentary, ever
+  const done = () => { if (card) completeTask(card.id); }; // deck recomputes; the effect deals the next
+
+  const topBar = (
+    <div className="nc-top">
+      <span className="nc-top-spacer" />
+      <div className="nc-scope">{scopeLabel}<button className="change" onClick={onChangeScope}>change</button></div>
+      <button className={"nc-shuffle" + (roulette ? " on" : "")} onClick={toggleRoulette} aria-label="Shuffle — deal at random"><Icon name="shuffle" size={17} /></button>
+    </div>
+  );
+
+  if (!card) {
+    return (
+      <div className="notecard-screen">
+        <div className="nc-inner">
+          {topBar}
+          <div className="nc-center">
+            <div className="nc-title" style={{ "--nc-title-size": "32px" }}>Nothing here in the deck.</div>
+            <div className="nc-parent">Rest is also a thing you did.</div>
+          </div>
+          <div className="nc-bottom">
+            <button className="nc-leave" onClick={onExit}>leave focus</button>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  const area = card.areaId ? areaById[card.areaId] : null;
+  const parent = card.parentId ? ctx.taskById[card.parentId] : null;
+  // Fluid title size: shrink for longer tasks so they never overwhelm the card.
+  const titleSize = Math.max(24, Math.min(46, Math.round(46 - Math.max(0, card.title.length - 22) * 0.42)));
+
+  return (
+    <div className="notecard-screen">
+      <div className="nc-inner">
+        {topBar}
+        <div className="nc-center nc-cardanim" key={card.id}>
+          {area && <div className="nc-area">{area.name}</div>}
+          <TaskTitle task={card} className="nc-title" style={{ "--nc-title-size": titleSize + "px" }} />
+          {parent && <TaskTitle task={parent} className="nc-parent" />}
+          {card.floor && (
+            floorMode
+              ? <div className="nc-floor">Good enough: {card.floor}</div>
+              : <button className="nc-reveal" onClick={() => setFloorMode(true)} aria-label="Show the good-enough version"><Icon name="sprig" size={22} /></button>
+          )}
+        </div>
+        <div className="nc-bottom">
+          <div className="nc-actions">
+            <button className="nc-icn nc-skip" onClick={skip} aria-label="Skip"><Icon name="skip" size={25} /></button>
+            <button className="nc-icn nc-done" onClick={done} aria-label="Done"><Icon name="check" size={28} /></button>
+          </div>
+          <button className="nc-stuck" onClick={() => setStuckTask(card)}><Icon name="spark" size={15} /> need a spark</button>
+          <button className="nc-leave" onClick={onExit}>leave focus</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   13. CAPTURE SHEET — frictionless. No category, date, priority.
+   =================================================================== */
+function CaptureSheet({ onCapture, areas, onClose }) {
+  const [v, setV] = useState("");
+  const [lastAdded, setLastAdded] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [areaId, setAreaId] = useState(null);
+  const [day, setDay] = useState(null);
+  const [time, setTime] = useState("");
+  const ref = useRef(null);
+  useEffect(() => { ref.current && ref.current.focus(); }, []);
+
+  const add = () => {
+    if (!v.trim()) { onClose(); return; }
+    onCapture(v, { areaId, scheduledDate: day, startTime: time || null });
+    setV("");
+    setLastAdded(true);
+    setTimeout(() => setLastAdded(false), 1400);
+    ref.current && ref.current.focus(); // stay open for rapid capture
+  };
+
+  return (
+    <div className="scrim" style={{ alignItems: "flex-start" }} onClick={onClose}>
+      <div className="capture-sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="capture-inner">
+          <h3>{lastAdded ? "Caught it. Another?" : "Brain dump"}</h3>
+          <input
+            ref={ref}
+            className="capture-input"
+            placeholder="Type a thought, hit enter…"
+            value={v}
+            onChange={(e) => setV(e.target.value)}
+            onKeyDown={(e) => { if (e.key === "Enter") add(); if (e.key === "Escape") onClose(); }}
+          />
+          <div className="capture-hint">It lands in Tasks. Sort it later, or don't.</div>
+
+          {!expanded ? (
+            <button className="capture-more" onClick={() => setExpanded(true)}>＋ give it a place or time</button>
+          ) : (
+            <div className="capture-opts">
+              <div className="capture-opt-row">
+                {areas.map((a) => (
+                  <button key={a.id} className={"qpill" + (areaId === a.id ? " on" : "")} onClick={() => setAreaId(areaId === a.id ? null : a.id)}>{a.name}</button>
+                ))}
+              </div>
+              <div className="capture-opt-row">
+                <button className={"qpill" + (day === TODAY ? " on" : "")} onClick={() => setDay(day === TODAY ? null : TODAY)}>Today</button>
+                <button className={"qpill" + (day === addDaysStr(TODAY, 1) ? " on" : "")} onClick={() => setDay(day === addDaysStr(TODAY, 1) ? null : addDaysStr(TODAY, 1))}>Tomorrow</button>
+                <input className="capture-date" type="date" min={TODAY} value={day && day >= TODAY ? day : ""} onChange={(e) => setDay(e.target.value || null)} />
+                <input className="capture-date" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+              </div>
+            </div>
+          )}
+          {(areaId || day || time) && <button className="primary-btn" style={{ marginTop: 14 }} onClick={add}>Add it</button>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   14. TASK EDITOR — title, floor version, subtasks
+   =================================================================== */
+// The disguise menu — shared by the editor's wand and the Spark "scares me" branch.
+function DisguiseEditor({ title, value, onChange }) {
+  const kind = value ? value.kind : null;
+  return (
+    <div className="disguise-panel">
+      <div className="disguise-pills">
+        <button className={"pill" + (kind === "piglatin" ? " on" : "")} onClick={() => onChange({ kind: "piglatin" })}>Pig Latin</button>
+        <button className={"pill" + (kind === "nickname" ? " on" : "")} onClick={() => onChange({ kind: "nickname", value: kind === "nickname" ? value.value : "" })}>Nickname</button>
+        <button className={"pill" + (kind === "emoji" ? " on" : "")} onClick={() => onChange({ kind: "emoji", value: kind === "emoji" ? value.value : "💸" })}>Emoji</button>
+        {value && <button className="pill" onClick={() => onChange(null)}>real word</button>}
+      </div>
+      {kind === "nickname" && (
+        <input className="text-input" style={{ marginTop: 10 }} placeholder="e.g. the money goblin" autoFocus value={value.value || ""} onChange={(e) => onChange({ kind: "nickname", value: e.target.value })} />
+      )}
+      {kind === "emoji" && (
+        <div className="emoji-row">
+          {DISGUISE_EMOJIS.map((em) => (
+            <button key={em} className={"emoji-pick" + (value.value === em ? " on" : "")} onClick={() => onChange({ kind: "emoji", value: em })}>{em}</button>
+          ))}
+        </div>
+      )}
+      {value && <div className="disguise-preview">Shows as <b>{disguisedDisplay(title, value) || "…"}</b></div>}
+    </div>
+  );
+}
+
+function TaskEditor({ ctx, task, onClose }) {
+  const { saveTask, addSubtasks, childrenOf, completeTask, releaseTask, setStuckTask, saveTemplate } = ctx;
+  const [title, setTitle] = useState(task.title || "");
+  const [floor, setFloor] = useState(task.floor || "");
+  const [subDraft, setSubDraft] = useState("");
+  const [disguise, setDisguise] = useState(task.disguise || null);
+  const [wandOpen, setWandOpen] = useState(false);
+  const [asRegular, setAsRegular] = useState(false);
+  const kids = childrenOf(task.id);
+
+  const save = () => {
+    if (asRegular) saveTemplate({ title, areaId: task.areaId, floor, subtasks: kids.map((k) => k.title) });
+    saveTask({ id: task.id, title, floor, disguise });
+    onClose();
+  };
+
+  const addSub = () => {
+    const lines = subDraft.split("\n").map((s) => s.trim()).filter(Boolean);
+    if (lines.length) { addSubtasks(task.id, lines); setSubDraft(""); }
+  };
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" />
+        <h2>Edit</h2>
+
+        <div className="field-label">What is it?</div>
+        <div className="title-row">
+          <input className="text-input" value={title} onChange={(e) => setTitle(e.target.value)} />
+          <button className={"wand-btn" + (wandOpen || disguise ? " on" : "")} onClick={() => setWandOpen((o) => !o)} aria-label="Give a scary word a sillier face"><Icon name="wand" size={18} /></button>
+        </div>
+        {wandOpen && <DisguiseEditor title={title} value={disguise} onChange={setDisguise} />}
+
+        <div className="field-label">Good enough version</div>
+        <input className="text-input" placeholder="e.g. dishes in the dishwasher and a quick wipe" value={floor} onChange={(e) => setFloor(e.target.value)} />
+        {floor.trim()
+          ? <div className="floor-preview">{floor.trim()} is good enough</div>
+          : <div className="floor-hint">Optional. The smaller version counts just as much.</div>}
+
+        <div className="field-label">Break it down (optional)</div>
+        {kids.length > 0 && (
+          <div style={{ marginBottom: 8 }}>
+            {kids.map((k) => (
+              <div className="subrow" key={k.id}>
+                <button className={"subcheck" + (k.done ? " done" : "")} onClick={() => completeTask(k.id)}>{k.done && <Icon name="check" size={10} />}</button>
+                <span className={"subtitle" + (k.done ? " done" : "")}>{k.title}</span>
+              </div>
+            ))}
+          </div>
+        )}
+        <textarea className="text-input" rows={3} placeholder={"One step per line. Add as many as you need."} value={subDraft} onChange={(e) => setSubDraft(e.target.value)} />
+        {subDraft.trim() && <button className="primary-btn ghost" style={{ marginTop: 10 }} onClick={addSub}>Add {subDraft.split("\n").filter((s) => s.trim()).length} step(s)</button>}
+
+        <button className="reg-toggle" onClick={() => setAsRegular((a) => !a)}>
+          <span className={"reg-box" + (asRegular ? " on" : "")}>{asRegular && <Icon name="check" size={12} />}</span>
+          <span>Save as a regular task — reuse it later</span>
+        </button>
+
+        <button className="primary-btn" onClick={save}>Save</button>
+        <button className="ghost-btn" onClick={() => { setStuckTask(task); }}>Need a spark on this one</button>
+        <button className="ghost-btn" style={{ color: "var(--ink-faint)" }} onClick={() => { releaseTask(task.id); onClose(); }}>Let it go</button>
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   15. MOVE SHEET — send to a life area or onto a day (calendar event)
+   =================================================================== */
+function MoveSheet({ ctx, task, onClose }) {
+  const { state, sendTo } = ctx;
+  const [time, setTime] = useState(task.startTime || "");
+  // Today and the next days only — scheduling into the past doesn't make sense.
+  const upcoming = Array.from({ length: 7 }, (_, i) => addDaysStr(TODAY, i));
+
+  const go = (patch) => { sendTo({ id: task.id, ...patch }); onClose(); };
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" />
+        <h2>Move it</h2>
+        <p className="sub">“{displayTitle(task)}”</p>
+
+        <div className="field-label">Into a life area</div>
+        <div className="pill-grid">
+          {state.areas.map((a) => (
+            <button key={a.id} className={"pill" + (task.areaId === a.id ? " on" : "")} onClick={() => go({ areaId: a.id })}>{a.name}</button>
+          ))}
+          {task.areaId && <button className="pill" onClick={() => go({ areaId: null })}>back to unsorted</button>}
+        </div>
+
+        <div className="field-label">Onto a day</div>
+        <div className="pill-grid">
+          {upcoming.map((d, i) => {
+            const dt = fromStr(d);
+            const label = i === 0 ? "Today" : i === 1 ? "Tomorrow" : WEEKDAYS[dt.getDay()] + " " + dt.getDate();
+            return (
+              <button key={d} className={"pill" + (task.scheduledDate === d ? " on" : "")} onClick={() => go({ scheduledDate: d, startTime: time || null })}>
+                {label}
+              </button>
+            );
+          })}
+        </div>
+
+        <div className="field-label">Or pick a date</div>
+        <input className="text-input" type="date" min={TODAY}
+          value={task.scheduledDate && task.scheduledDate >= TODAY ? task.scheduledDate : ""}
+          onChange={(e) => { if (e.target.value && e.target.value >= TODAY) go({ scheduledDate: e.target.value, startTime: time || null }); }} />
+
+        <div className="field-label">At a time (optional — leave blank for all-day)</div>
+        <input className="text-input" type="time" value={time} onChange={(e) => setTime(e.target.value)} />
+
+        {task.scheduledDate && (
+          <button className="primary-btn ghost" style={{ marginTop: 14 }} onClick={() => go({ unschedule: true })}>Take it off the calendar</button>
+        )}
+        <button className="ghost-btn" onClick={onClose}>never mind</button>
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   15b. SPARK — guided question flow. Used as the Spark tab AND the overlay
+   behind "need a spark" on a task. Asks what's going on, then narrows to a
+   short set of concrete moves. One thing at a time, never a scrollable feed.
+   =================================================================== */
+function SparkScreen({ ctx }) {
+  return (
+    <div className="scroll fade-in">
+      <div className="screen-title">Spark</div>
+      <div className="screen-sub">A little push to get going — answer one question, get one move.</div>
+      <div className="card" style={{ padding: "18px 16px" }}>
+        <SparkBody ctx={ctx} task={null} embedded />
+      </div>
+    </div>
+  );
+}
+
+function SparkFlow({ ctx, task, onClose }) {
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" />
+        <SparkBody ctx={ctx} task={task} onClose={onClose} />
+      </div>
+    </div>
+  );
+}
+
+function SparkBody({ ctx, task, onClose, embedded }) {
+  const [stack, setStack] = useState([{ kind: "q1" }]);
+  const cur = stack[stack.length - 1];
+  const go = (screen) => setStack((s) => [...s, screen]);
+  const back = () => setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
+  const leave = () => { if (onClose) onClose(); else setStack([{ kind: "q1" }]); };
+
+  return (
+    <div className="spark-body">
+      <div className="spark-head">
+        {stack.length > 1
+          ? <button className="spark-back" onClick={back}>‹ back</button>
+          : <span className="spark-eyebrow"><Icon name="spark" size={13} /> a spark</span>}
+        {!embedded && stack.length === 1 && <button className="spark-back" onClick={onClose}>close</button>}
+      </div>
+
+      {cur.kind === "q1" && (
+        <>
+          <div className="spark-q">What's going on?</div>
+          <div className="spark-opts">
+            <button className="spark-opt" onClick={() => go({ kind: "q2" })}>It's stressing me out</button>
+            <button className="spark-opt" onClick={() => go({ kind: "category", id: "clear" })}>My head's too full to land</button>
+            <button className="spark-opt" onClick={() => go({ kind: "category", id: "stimulate" })}>It's just boring / can't focus</button>
+          </div>
+          {embedded && <button className="spark-play" onClick={() => go({ kind: "category", id: "stimulate" })}>or just want momentum? play →</button>}
+        </>
+      )}
+
+      {cur.kind === "q2" && (
+        <>
+          <div className="spark-q">What kind?</div>
+          <div className="spark-opts">
+            <button className="spark-opt" onClick={() => go({ kind: "category", id: "shrink" })}>It's too big</button>
+            <button className="spark-opt" onClick={() => go({ kind: "category", id: "soothe" })}>The task itself scares me</button>
+            <button className="spark-opt" onClick={() => go({ kind: "category", id: "person" })}>I'm behind / letting someone down</button>
+          </div>
+        </>
+      )}
+
+      {cur.kind === "category" && (
+        <>
+          <div className="spark-cat-title">{SPARK_CATEGORIES[cur.id].title}</div>
+          <div className="spark-opts">
+            {SPARK_CATEGORIES[cur.id].moves.map((m) => (
+              <button key={m} className="spark-opt" onClick={() => go({ kind: "move", id: m })}>{MOVE_LABELS[m]}</button>
+            ))}
+          </div>
+        </>
+      )}
+
+      {cur.kind === "move" && <MovePanel id={cur.id} ctx={ctx} task={task} onLeave={leave} />}
+    </div>
+  );
+}
+
+function MovePanel({ id, ctx, task, onLeave }) {
+  switch (id) {
+    case "first-step": return <SparkInput prompt="The very first physical thing you'd touch — name it." placeholder="e.g. open the folder" cta="that's the step" onDone={onLeave} />;
+    case "tiny-step": return <SparkInput prompt="The one tiny step. Smaller than feels worth it." placeholder="e.g. write the first sentence" cta="okay" onDone={onLeave} />;
+    case "five-min": return <CountdownOffer text="Five minutes. Quit at five if you want." seconds={300} onDone={onLeave} />;
+    case "one-song": return <CountdownOffer text="Put on one song you love. Go until it ends, then you're free." seconds={210} onDone={onLeave} song />;
+    case "race-timer": return <RaceTimer onDone={onLeave} />;
+    case "clean-along": return <CountdownOffer text="A clean-along to work beside. (Real videos in v2 — for now this is your companion.)" seconds={600} onDone={onLeave} />;
+    case "breathe": return <BreathePanel onDone={onLeave} />;
+    case "defuse":
+      return task
+        ? <DefuseMove ctx={ctx} task={task} onLeave={onLeave} />
+        : <SparkSimple text="Open the task you're avoiding, tap the wand by its name, and give the scary word a sillier face." cta="okay" onDone={onLeave} />;
+    case "trigger-word": return <TriggerWord onDone={onLeave} />;
+    case "roulette": return <RouletteLauncher ctx={ctx} onLeave={onLeave} />;
+    case "open-nothing": return <SparkSimple text="Open it. Look at it. You're allowed to do nothing else." cta="okay, opening it" onDone={onLeave} />;
+    case "dread-silence": return <SparkSimple text="The dread isn't the task — it's the silence around it. The message is smaller than the story in your head." cta="okay" onDone={onLeave} />;
+    case "smallest": return <SparkSimple text="Pick the tiniest thing on your list — not the important one, the small one. Momentum first." cta="okay" onDone={onLeave} />;
+    case "subtasks":
+      return task
+        ? <SparkAction text="Break it into steps you can drop on different days." cta="Break this one down" onAct={() => { ctx.setEditTask(task); onLeave(); }} />
+        : <SparkSimple text="Open any task's ⋯ menu → Edit, and add one step per line." cta="okay" onDone={onLeave} />;
+    case "good-enough":
+      if (task && task.floor) return <SparkSimple text={`Good enough: ${task.floor}. Do that — it counts the same.`} cta="okay" onDone={onLeave} />;
+      if (task) return <SparkAction text="What would be good enough here? Set it, then do that version." cta="Set a good-enough version" onAct={() => { ctx.setEditTask(task); onLeave(); }} />;
+      return <SparkSimple text="For whatever you're avoiding: what's the laziest version that still counts? Do that one." cta="okay" onDone={onLeave} />;
+    case "handoff":
+      return task
+        ? <SparkAction text="Some tasks are mountains only to you. Someone else sees a hill." cta="Hand it off" onAct={() => { ctx.setHandoff(task); onLeave(); }} />
+        : <SparkSimple text="Is this even yours to carry? If not — who could take it?" cta="okay" onDone={onLeave} />;
+    case "brain-dump": return <SparkAction text="Get the noise out of your head and onto the page. Don't sort it. Just dump." cta="Open brain dump" onAct={() => { ctx.openCapture(); onLeave(); }} />;
+    case "notecard": return <SparkAction text="One card, full screen, nothing else in the universe." cta="Enter focus" onAct={() => { ctx.startFocus({ kind: "view", view: "everything" }); onLeave(); }} />;
+    case "hide-areas": return <HidePanel ctx={ctx} onLeave={onLeave} />;
+    case "holding-line": return <SparkMessage prompt="Send one honest line. Breaking the silence is the hard part — and the smallest part." draft="Hey — I'm behind on this and I haven't forgotten. I'll get it to you by [when]. Thanks for bearing with me." />;
+    case "ask-help": return <SparkMessage prompt="Ask plainly. People mostly want to help." draft="Could you help me get started on this? Even ten minutes would make a difference. Thank you." />;
+    default: return null;
+  }
+}
+
+function SparkSimple({ text, cta, onDone }) {
+  return <div className="stuck-offer"><div className="offer-text">{text}</div><button className="primary-btn" onClick={onDone}>{cta}</button></div>;
+}
+function SparkAction({ text, cta, onAct }) {
+  return <div className="stuck-offer"><div className="offer-text">{text}</div><button className="primary-btn" onClick={onAct}>{cta}</button></div>;
+}
+function SparkInput({ prompt, placeholder, cta, onDone }) {
+  const [v, setV] = useState("");
+  return (
+    <div className="stuck-offer">
+      <div className="offer-text">{prompt}</div>
+      <input className="text-input" placeholder={placeholder} autoFocus value={v} onChange={(e) => setV(e.target.value)} onKeyDown={(e) => { if (e.key === "Enter") onDone(); }} />
+      <button className="primary-btn" style={{ marginTop: 14 }} onClick={onDone}>{cta}</button>
+    </div>
+  );
+}
+function SparkMessage({ prompt, draft }) {
+  const [msg, setMsg] = useState(draft);
+  const [copied, setCopied] = useState(false);
+  const copy = () => {
+    try { navigator.clipboard.writeText(msg); } catch (e) {}
+    setCopied(true); setTimeout(() => setCopied(false), 1600);
+  };
+  return (
+    <div className="stuck-offer" style={{ textAlign: "left" }}>
+      <div className="offer-text" style={{ fontSize: 15, textAlign: "left", margin: "4px 0 12px" }}>{prompt}</div>
+      <textarea className="text-input" rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} />
+      <button className="primary-btn" onClick={copy}>{copied ? "Copied" : "Copy message"}</button>
+    </div>
+  );
+}
+function HidePanel({ ctx, onLeave }) {
+  return (
+    <div className="stuck-offer">
+      <div className="offer-text">Tuck the other half away for now.</div>
+      <button className="primary-btn" onClick={() => { ctx.setView("personal"); onLeave(); }}>Just personal</button>
+      <button className="primary-btn ghost" style={{ marginTop: 10 }} onClick={() => { ctx.setView("work"); onLeave(); }}>Just work</button>
+    </div>
+  );
+}
+function RaceTimer({ onDone }) {
+  const [secs, setSecs] = useState(null);
+  if (secs == null) {
+    return (
+      <div className="stuck-offer">
+        <div className="offer-text">Beat the clock. How long?</div>
+        <div className="pill-grid" style={{ justifyContent: "center" }}>
+          {[5, 10, 15].map((m) => <button key={m} className="pill" onClick={() => setSecs(m * 60)}>{m} min</button>)}
+        </div>
+      </div>
+    );
+  }
+  return <CountdownOffer text="Go. Beat it." seconds={secs} onDone={onDone} />;
+}
+function TriggerWord({ onDone }) {
+  const [word, setWord] = useState("");
+  const [started, setStarted] = useState(false);
+  if (!started) {
+    return (
+      <div className="stuck-offer">
+        <div className="offer-text">Pick a word. You'll clean on it, rest on it.</div>
+        <input className="text-input" placeholder="e.g. blue, chorus, sigh" autoFocus value={word} onChange={(e) => setWord(e.target.value)} />
+        <button className="primary-btn" style={{ marginTop: 14 }} onClick={() => word.trim() && setStarted(true)}>start</button>
+      </div>
+    );
+  }
+  return (
+    <div className="stuck-offer">
+      <div className="bignum" style={{ fontSize: 30 }}>“{word}”</div>
+      <div className="offer-text" style={{ fontSize: 15 }}>When it turns up — a thought, a lyric, a glance — clean until it fades. Then rest. Repeat.</div>
+      <button className="primary-btn" onClick={onDone}>got it</button>
+    </div>
+  );
+}
+function BreathePanel({ onDone }) {
+  return (
+    <div className="stuck-offer">
+      <div className="breathe-orb" />
+      <div className="offer-text" style={{ marginTop: 18 }}>In… and out. Let the next one be a little slower.</div>
+      <button className="primary-btn" onClick={onDone}>okay</button>
+    </div>
+  );
+}
+function RouletteLauncher({ ctx, onLeave }) {
+  const [pickParent, setPickParent] = useState(false);
+  const brokenUp = ctx.state.tasks.filter((t) => t.status === "active" && !t.done && ctx.childrenOf(t.id).length > 0);
+  const launch = (scope) => { ctx.startFocus({ ...scope, roulette: true }); onLeave(); };
+  if (pickParent) {
+    return (
+      <div className="stuck-offer">
+        <div className="offer-text">Which one's steps should it shuffle?</div>
+        {brokenUp.length ? (
+          <div className="spark-opts">
+            {brokenUp.map((p) => <button key={p.id} className="spark-opt" onClick={() => launch({ kind: "subtasks", parentId: p.id })}>{displayTitle(p)}</button>)}
+          </div>
+        ) : <div className="floor-hint">Nothing's broken into steps yet — add subtasks to a task first.</div>}
+      </div>
+    );
+  }
+  return (
+    <div className="stuck-offer">
+      <div className="offer-text">Let it deal the cards. From where?</div>
+      <button className="primary-btn" onClick={() => launch({ kind: "view", view: "everything" })}>Everything</button>
+      <button className="primary-btn ghost" style={{ marginTop: 10 }} onClick={() => launch({ kind: "view", view: "personal" })}>Just personal</button>
+      <button className="primary-btn ghost" style={{ marginTop: 10 }} onClick={() => launch({ kind: "view", view: "work" })}>Just work</button>
+      <button className="primary-btn ghost" style={{ marginTop: 10 }} onClick={() => setPickParent(true)}>One task's steps</button>
+    </div>
+  );
+}
+function DefuseMove({ ctx, task, onLeave }) {
+  const [v, setV] = useState(task.disguise || null);
+  const change = (d) => { setV(d); ctx.setDisguise(task.id, d); };
+  return (
+    <div className="stuck-offer">
+      <div className="offer-text" style={{ fontSize: 16 }}>This word carries a charge. Give it a sillier face — the dread can't survive a smile.</div>
+      <DisguiseEditor title={task.title} value={v} onChange={change} />
+      <button className="primary-btn" style={{ marginTop: 16 }} onClick={onLeave}>done</button>
+    </div>
+  );
+}
+
+/* ===================================================================
+   16. STUCK DOOR (legacy random-offer version — superseded by Spark) — one offer at a time.
+   =================================================================== */
+function StuckDoor({ ctx, task, onClose }) {
+  const [seed] = useState(() => Math.floor(Math.random() * STUCK_OFFERS.length));
+  const [step, setStep] = useState(0);
+  const { setHandoff } = ctx;
+
+  // Build the rotation: if the task has a floor version, lead with it sometimes.
+  const offers = useMemo(() => {
+    const base = STUCK_OFFERS.map((f) => f());
+    if (task && task.floor) {
+      base.unshift({ type: "size", kind: "floor", text: `Good enough: ${task.floor}`, floor: task.floor });
+    }
+    if (task) {
+      base.push({ type: "dread", kind: "handoff", text: "Maybe this one isn't yours to carry." });
+    }
+    return base;
+  }, [task && task.id]);
+
+  const offer = offers[(seed + step) % offers.length];
+  const more = () => setStep((s) => s + 1);
+
+  return (
+    <div className="scrim center" onClick={onClose}>
+      <div className="modal" onClick={(e) => e.stopPropagation()}>
+        <div style={{ fontSize: 13, fontWeight: 700, letterSpacing: "0.05em", textTransform: "uppercase", color: "var(--accent)", marginBottom: 4 }}>One thing</div>
+        <StuckOffer offer={offer} task={task} ctx={ctx} onHandoff={() => { setHandoff(task); onClose(); }} onDone={onClose} />
+        <button className="stuck-else" onClick={more}>something else</button>
+      </div>
+    </div>
+  );
+}
+
+function StuckOffer({ offer, task, ctx, onHandoff, onDone }) {
+  // Distinct renderers per offer kind. Always one offer, minimal copy, then silence.
+  if (offer.kind === "seventeen") return <Seventeen text={offer.text} onDone={onDone} />;
+  if (offer.kind === "timer") return <CountdownOffer text={offer.text} seconds={offer.seconds} onDone={onDone} />;
+  if (offer.kind === "song") return <CountdownOffer text={offer.text} seconds={210} onDone={onDone} song />;
+  if (offer.kind === "roulette") return <Roulette ctx={ctx} onDone={onDone} />;
+  if (offer.kind === "handoff") return (
+    <div className="stuck-offer">
+      <div className="offer-text">{offer.text}</div>
+      <button className="primary-btn" onClick={onHandoff}>Hand it off</button>
+    </div>
+  );
+  if (offer.kind === "permission" || offer.kind === "floor") return (
+    <div className="stuck-offer">
+      <div className="offer-text">{offer.text}</div>
+      <button className="primary-btn" onClick={onDone}>Okay</button>
+    </div>
+  );
+  // text + name-it field
+  return (
+    <div className="stuck-offer">
+      <div className="offer-text">{offer.text}</div>
+      <input className="text-input" placeholder={offer.input || "…"} autoFocus />
+      <button className="primary-btn" onClick={onDone}>Got it</button>
+    </div>
+  );
+}
+
+// The 17 Items game — count to exactly seventeen, then stop.
+function Seventeen({ text, onDone }) {
+  const [n, setN] = useState(0);
+  const done = n >= 17;
+  return (
+    <div className="stuck-offer">
+      <div className="offer-text">{done ? "Seventeen. That's the deal. Stop." : text}</div>
+      <div className="bignum">{n}</div>
+      {!done
+        ? <button className="primary-btn" onClick={() => setN((x) => x + 1)}>got one</button>
+        : <button className="primary-btn" onClick={onDone}>done</button>}
+    </div>
+  );
+}
+
+// Timer placeholder (no real audio/video). A gentle contract: go until it ends.
+function CountdownOffer({ text, seconds, onDone, song }) {
+  const [left, setLeft] = useState(seconds);
+  const [running, setRunning] = useState(false);
+  useEffect(() => {
+    if (!running) return;
+    if (left <= 0) return;
+    const id = setInterval(() => setLeft((l) => Math.max(0, l - 1)), 1000);
+    return () => clearInterval(id);
+  }, [running, left]);
+  const mm = Math.floor(left / 60), ss = left % 60;
+  const free = left === 0;
+  return (
+    <div className="stuck-offer">
+      <div className="offer-text">{free ? "Time. You're free." : text}</div>
+      <div className="timer-num">{mm}:{pad(ss)}</div>
+      {!running && !free && <button className="primary-btn" onClick={() => setRunning(true)}>{song ? "start the song" : "start"}</button>}
+      {running && !free && <div style={{ fontSize: 13, color: "var(--ink-faint)" }}>Go until it ends.</div>}
+      {free && <button className="primary-btn" onClick={onDone}>done</button>}
+    </div>
+  );
+}
+
+// Task Roulette — deal a random task, weighted toward smaller ones.
+function Roulette({ ctx, onDone }) {
+  const { state, view, areaById, setMoveTask } = ctx;
+  const pool = state.tasks.filter((t) => !t.done && t.status === "active" && ctx.childrenOf(t.id).length === 0 && inView(t.areaId ? areaById[t.areaId] : null, view));
+  // weight small: shorter titles + has floor version get picked more often
+  const weighted = [];
+  pool.forEach((t) => {
+    let w = 1;
+    if (t.floor) w += 2;
+    if (t.title.length < 24) w += 2;
+    for (let i = 0; i < w; i++) weighted.push(t);
+  });
+  const [chosen, setChosen] = useState(null);
+  const deal = () => { if (weighted.length) setChosen(rand(weighted)); };
+  return (
+    <div className="stuck-offer">
+      {!chosen ? (
+        <>
+          <div className="offer-text">Close your eyes. Let it pick one.</div>
+          <button className="primary-btn" onClick={deal} disabled={!weighted.length}>{weighted.length ? "deal me one" : "nothing to deal"}</button>
+        </>
+      ) : (
+        <>
+          <div className="offer-text">{displayTitle(chosen)}</div>
+          <button className="primary-btn" onClick={() => { setMoveTask(chosen); onDone(); }}>this one</button>
+          <button className="ghost-btn" onClick={deal}>deal again</button>
+        </>
+      )}
+    </div>
+  );
+}
+
+/* ===================================================================
+   17. HAND-OFF — compose + copy a dignified message. No integrations.
+   =================================================================== */
+function HandoffSheet({ ctx, task, onClose }) {
+  const { update, toast } = ctx;
+  const defaultMsg = `Hey — would you be able to take this one? It's: "${task.title}".${task.floor ? ` Even the small version is fine: ${task.floor}.` : ""} No rush, and thank you.`;
+  const [msg, setMsg] = useState(defaultMsg);
+  const [copied, setCopied] = useState(false);
+
+  const copy = () => {
+    try {
+      navigator.clipboard.writeText(msg);
+      setCopied(true);
+    } catch (e) {
+      // fallback for non-secure contexts
+      const ta = document.createElement("textarea");
+      ta.value = msg; document.body.appendChild(ta); ta.select();
+      try { document.execCommand("copy"); setCopied(true); } catch (_) {}
+      document.body.removeChild(ta);
+    }
+    setTimeout(() => setCopied(false), 1800);
+  };
+
+  const handOff = () => {
+    update((s) => { const t = s.tasks.find((x) => x.id === task.id); if (t) { t.status = "delegated"; t.done = true; t.completedAt = new Date().toISOString(); t.gentleAsked = true; } });
+    toast("Handed off. Someone else sees a hill, not a mountain.", "warm");
+    onClose();
+  };
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" />
+        <h2>Hand it off</h2>
+        <p className="sub">Some tasks are mountains only to you. Someone else sees a hill.</p>
+        <div className="field-label">A message you can send</div>
+        <textarea className="text-input" rows={4} value={msg} onChange={(e) => setMsg(e.target.value)} />
+        <button className="primary-btn" onClick={copy}>{copied ? "Copied" : "Copy message"}</button>
+        <button className="primary-btn ghost" style={{ marginTop: 10 }} onClick={handOff}>Mark it handed off</button>
+        <button className="ghost-btn" onClick={onClose}>never mind</button>
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   17b. ANCHORS — set your own daily anchors. Recommend 3, cap at 6.
+   =================================================================== */
+function AnchorsSheet({ ctx, onClose }) {
+  const { state, addPilot, renamePilot, removePilot, anchorCap } = ctx;
+  const [draft, setDraft] = useState("");
+  const count = state.pilots.length;
+  const add = () => { const v = draft.trim(); if (v) { addPilot(v); setDraft(""); } };
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" />
+        <h2>Anchors</h2>
+        <p className="sub">Small, good things — easy enough to do any day. Three is plenty — you can keep up to {anchorCap}.</p>
+
+        {state.pilots.map((p) => (
+          <div className="anchor-edit" key={p.id}>
+            <input className="text-input" value={p.name} onChange={(e) => renamePilot(p.id, e.target.value)} />
+            <button className="anchor-x" onClick={() => removePilot(p.id)} aria-label="Remove anchor"><Icon name="x" size={16} /></button>
+          </div>
+        ))}
+
+        {count === 0 && <p className="sub" style={{ marginTop: 8 }}>None yet. Add a small one below.</p>}
+
+        {count < anchorCap ? (
+          <>
+            <div className="field-label">{count < 3 ? "Add an anchor" : "Add another (optional)"}</div>
+            <input
+              className="text-input"
+              placeholder="A walk · water before coffee · a long hug"
+              value={draft}
+              onChange={(e) => setDraft(e.target.value)}
+              onKeyDown={(e) => { if (e.key === "Enter") add(); }}
+            />
+            {draft.trim() && <button className="primary-btn" onClick={add}>Add anchor</button>}
+          </>
+        ) : (
+          <p className="sub" style={{ marginTop: 14 }}>That's {anchorCap} — the most there's room for. On purpose.</p>
+        )}
+
+        <button className="ghost-btn" onClick={onClose}>done</button>
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   17c. REGULARS — reusable task templates. Pick one to drop in (with steps),
+   trimming any steps you don't need this time; or define a new one.
+   =================================================================== */
+function RegularsSheet({ ctx, onClose }) {
+  const { state, saveTemplate, deleteTemplate, instantiateTemplate } = ctx;
+  const templates = state.templates || [];
+  const [mode, setMode] = useState("list");   // "list" | "new" | <templateId>
+  const [title, setTitle] = useState("");
+  const [steps, setSteps] = useState("");
+  const [excluded, setExcluded] = useState(() => new Set());
+  const [areaId, setAreaId] = useState(null);
+
+  const tpl = templates.find((t) => t.id === mode);
+  const startAdd = (t) => { setExcluded(new Set()); setAreaId(t.areaId ?? null); setMode(t.id); };
+
+  let body;
+  if (mode === "new") {
+    const lines = steps.split("\n").map((s) => s.trim()).filter(Boolean);
+    body = (
+      <>
+        <button className="spark-back" onClick={() => setMode("list")}>‹ back</button>
+        <h2>New regular task</h2>
+        <p className="sub">Something you do again and again — give it all its usual steps.</p>
+        <div className="field-label">Name</div>
+        <input className="text-input" placeholder="e.g. Clean the house" value={title} onChange={(e) => setTitle(e.target.value)} autoFocus />
+        <div className="field-label">Steps (one per line)</div>
+        <textarea className="text-input" rows={5} placeholder={"Dishes\nPut away laundry\nDust the furniture\nSweep\nMop"} value={steps} onChange={(e) => setSteps(e.target.value)} />
+        <button className="primary-btn" disabled={!title.trim()} onClick={() => { saveTemplate({ title, subtasks: lines }); setMode("list"); }}>Save regular</button>
+        <button className="ghost-btn" onClick={onClose}>done</button>
+      </>
+    );
+  } else if (tpl) {
+    const included = tpl.subtasks.filter((_, i) => !excluded.has(i));
+    body = (
+      <>
+        <button className="spark-back" onClick={() => setMode("list")}>‹ back</button>
+        <h2>{tpl.title}</h2>
+        <p className="sub">Drop any steps you don't need this time.</p>
+        <div className="reg-steps">
+          {tpl.subtasks.map((st, i) => {
+            const off = excluded.has(i);
+            return (
+              <button key={i} className={"reg-step" + (off ? " off" : "")} onClick={() => setExcluded((s) => { const n = new Set(s); if (n.has(i)) n.delete(i); else n.add(i); return n; })}>
+                <span className="reg-x"><Icon name={off ? "plus" : "x"} size={13} /></span>
+                <span className="reg-step-title">{st}</span>
+              </button>
+            );
+          })}
+        </div>
+        <div className="field-label">Into</div>
+        <div className="pill-grid">
+          {state.areas.map((a) => <button key={a.id} className={"pill" + (areaId === a.id ? " on" : "")} onClick={() => setAreaId(a.id)}>{a.name}</button>)}
+          <button className={"pill" + (areaId == null ? " on" : "")} onClick={() => setAreaId(null)}>none</button>
+        </div>
+        <button className="primary-btn" onClick={() => { instantiateTemplate(tpl.id, { subtasks: included, areaId }); onClose(); }}>Add it{included.length ? ` · ${included.length} step${included.length > 1 ? "s" : ""}` : ""}</button>
+        <button className="ghost-btn" style={{ color: "var(--ink-faint)" }} onClick={() => { deleteTemplate(tpl.id); setMode("list"); }}>Forget this regular</button>
+      </>
+    );
+  } else {
+    body = (
+      <>
+        <h2>Regular tasks</h2>
+        <p className="sub">Things you do again and again. Reuse one, steps and all.</p>
+        {templates.length === 0
+          ? <div className="floor-hint" style={{ padding: "4px 2px" }}>None yet — make one below.</div>
+          : templates.map((t) => (
+              <button key={t.id} className="reg-item" onClick={() => startAdd(t)}>
+                <span className="reg-item-title">{t.title}</span>
+                <span className="reg-item-count">{t.subtasks.length} step{t.subtasks.length === 1 ? "" : "s"}</span>
+              </button>
+            ))}
+        <button className="primary-btn" style={{ marginTop: 16 }} onClick={() => { setTitle(""); setSteps(""); setMode("new"); }}><Icon name="plus" size={15} /> New regular task</button>
+        <button className="ghost-btn" onClick={onClose}>done</button>
+      </>
+    );
+  }
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" />
+        {body}
+      </div>
+    </div>
+  );
+}
+
+/* ===================================================================
+   18. SETTINGS — areas (rename / re-tag / hide schedule), data, demo clock
+   =================================================================== */
+function SettingsSheet({ ctx, onClose }) {
+  const { state, update, toast } = ctx;
+  const [tab, setTab] = useState("areas");
+
+  const exportData = () => {
+    const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url; a.download = "tend-backup.json"; a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const importData = (e) => {
+    const file = e.target.files[0]; if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try {
+        const data = JSON.parse(reader.result);
+        if (data && data.tasks) { setState_(data); }
+      } catch (_) { toast("Couldn't read that file.", "warm"); }
+    };
+    reader.readAsText(file);
+  };
+  const setState_ = (data) => { localStorage.setItem(STORE_KEY, JSON.stringify(data)); window.location.reload(); };
+
+  const renameArea = (id, name) => update((s) => { const a = s.areas.find((x) => x.id === id); if (a) a.name = name; });
+  const retagArea = (id) => update((s) => { const a = s.areas.find((x) => x.id === id); if (a) a.kind = a.kind === "personal" ? "work" : "personal"; });
+  const cycleHide = (id) => update((s) => {
+    const a = s.areas.find((x) => x.id === id);
+    if (!a) return;
+    const order = ["none", "afterhours", "workhours"];
+    a.hide = order[(order.indexOf(a.hide) + 1) % order.length];
+  });
+  const hideLabel = (h) => h === "afterhours" ? "rests evenings & weekends" : h === "workhours" ? "rests during work hours" : "always visible";
+
+  const demoHour = state.settings.demoHour;
+  const setDemo = (v) => update((s) => { s.settings.demoHour = v; });
+
+  const reset = () => { localStorage.removeItem(STORE_KEY); window.location.reload(); };
+
+  return (
+    <div className="scrim" onClick={onClose}>
+      <div className="sheet" onClick={(e) => e.stopPropagation()}>
+        <div className="sheet-grip" />
+        <h2>Settings</h2>
+        <div className="seg" style={{ margin: "10px 0 6px" }}>
+          {[["areas", "Areas"], ["clock", "Resting"], ["data", "Data"]].map(([k, l]) => (
+            <button key={k} className={tab === k ? "on" : ""} onClick={() => setTab(k)}>{l}</button>
+          ))}
+        </div>
+
+        {tab === "areas" && (
+          <div>
+            {state.areas.map((a) => (
+              <div key={a.id} style={{ padding: "12px 2px", borderBottom: "1px solid var(--line-soft)" }}>
+                <input className="text-input" value={a.name} onChange={(e) => renameArea(a.id, e.target.value)} />
+                <div style={{ display: "flex", gap: 8, marginTop: 8 }}>
+                  <button className="pill" onClick={() => retagArea(a.id)}>{a.kind}</button>
+                  <button className="pill" onClick={() => cycleHide(a.id)}>{hideLabel(a.hide)}</button>
+                </div>
+              </div>
+            ))}
+            <p className="sub" style={{ marginTop: 12 }}>Hidden never means lost. Resting areas come back on their own.</p>
+          </div>
+        )}
+
+        {tab === "clock" && (
+          <div>
+            <p className="sub">Resting areas follow the clock. Slide to watch them rest and return — no real time needs to pass.</p>
+            <div className="field-label">Pretend it's {demoHour == null ? `${NOW.getHours()}:00 (now)` : `${demoHour}:00`}</div>
+            <input type="range" min="0" max="23" value={demoHour == null ? NOW.getHours() : demoHour} style={{ width: "100%" }}
+              onChange={(e) => setDemo(Number(e.target.value))} />
+            <div style={{ display: "flex", justifyContent: "space-between", fontSize: 11, color: "var(--ink-faint)" }}>
+              <span>midnight</span><span>noon</span><span>11pm</span>
+            </div>
+            {demoHour != null && <button className="ghost-btn" onClick={() => setDemo(null)}>back to the real clock</button>}
+            <div style={{ marginTop: 14 }}>
+              {state.areas.map((a) => {
+                const h = demoHour == null ? NOW.getHours() : demoHour;
+                const resting = areaResting(a, h, "personal") || areaResting(a, h, "work");
+                if (a.hide === "none") return null;
+                return <div key={a.id} className="resting">{a.name} — {resting ? "resting right now" : "visible right now"}</div>;
+              })}
+            </div>
+          </div>
+        )}
+
+        {tab === "data" && (
+          <div>
+            <p className="sub">Everything lives on this device only. No accounts, no cloud.</p>
+            <button className="primary-btn" onClick={exportData}>Export a backup (.json)</button>
+            <label className="primary-btn ghost" style={{ display: "block", textAlign: "center", marginTop: 10 }}>
+              Import a backup
+              <input type="file" accept="application/json" onChange={importData} style={{ display: "none" }} />
+            </label>
+            <button className="ghost-btn" style={{ marginTop: 18, color: "var(--ink-faint)" }} onClick={reset}>Start fresh (clears this device)</button>
+          </div>
+        )}
+
+        <button className="ghost-btn" onClick={onClose}>done</button>
+      </div>
+    </div>
+  );
+}
+
+/* =================================================================== */
+ReactDOM.createRoot(document.getElementById("root")).render(<App />);
+</script>
+
+<script>
+  // The app is compiled here with Babel's CLASSIC JSX runtime
+  // (React.createElement). The in-browser automatic runtime emits an illegal
+  // `import "react/jsx-runtime"`, which can't run in a plain <script>.
+  (function () {
+    try {
+      var src = document.getElementById("app-src").textContent;
+      var out = Babel.transform(src, { presets: [["react", { runtime: "classic" }]] }).code;
+      (0, eval)(out);
+    } catch (e) {
+      console.error(e);
+      document.getElementById("root").innerHTML =
+        '<pre style="padding:24px;color:#9a3b3b;white-space:pre-wrap;font:13px ui-monospace,monospace">' +
+        String((e && e.stack) || e) + "</pre>";
+    }
+  })();
+</script>
+</body>
+</html>
